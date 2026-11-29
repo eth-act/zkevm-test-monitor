@@ -48,6 +48,15 @@ if [ "$#" -ne 1 ]; then
   exit 2
 fi
 ZKVM=$1
+if [ "$ZKVM" != "reference" ] && [ -n "${REFERENCE_ENGINE+x}" ]; then
+  echo "REFERENCE_ENGINE applies only to the executable reference" >&2
+  exit 2
+fi
+REFERENCE_ENGINE=${REFERENCE_ENGINE:-lean}
+case "$REFERENCE_ENGINE" in
+  lean|c) ;;
+  *) echo "Unknown REFERENCE_ENGINE=$REFERENCE_ENGINE (expected lean or c)" >&2; exit 2 ;;
+esac
 # ere (default) or noere; see the header.
 BACKEND_KIND="${BACKEND:-ere}"
 # The reference has no ere image and no prover.
@@ -169,19 +178,19 @@ case "$ZKVM" in
     # zkvm-run from eth-act/zkevm-standards at the pinned commit, with the
     # reference-rx memory profile; a stub library defines the library symbols.
     EXECUTOR_ARG="--binary"
-    EMULATOR="out/bin/zkvm-run"
-    IMAGE_EMULATOR="/out/zkvm-run"
+    EMULATOR="out/bin/zkvm-run-$REFERENCE_ENGINE"
+    IMAGE_EMULATOR="/out/zkvm-run-$REFERENCE_ENGINE"
     VENDOR_LIB="/out/libzkvm_reference.a"
     # The platform's link.ld: the reference layout with ACT's sections placed.
     # The reference publishes no linker script for guests, so this is the
     # reference's script for the runtime guests and the static checks too
     # (copied into the vendor directory below).
-    VENDOR_LD=""
+    VENDOR_LD="/out/link.ld"
     IMAGE_COMMIT_FILES="/reference-commit.txt:vendor-commit.txt"
     COMMIT_FILE="$ELF_DIR/vendor-commit.txt"
     BUILD_ARGS=(--build-arg "STANDARDS_COMMIT=$(jq -r .zkevm_standards_commit config.json)")
     PROFILE_ARGS=(--profile "$PLATFORM_DIR/profile.json")
-    NOTES="reference (zkvm-run)"
+    NOTES="reference ($REFERENCE_ENGINE)"
     # The Lean reference runs some tens of thousands of instructions a second, so
     # the memory-operation sweeps take tens of minutes.
     export EXECUTE_TIMEOUT="${EXECUTE_TIMEOUT:-7200}"
@@ -251,15 +260,20 @@ docker run --rm --entrypoint cat "$IMAGE" "$VENDOR_LIB" > "$VENDOR_DIR/$(basenam
 if [ -n "$VENDOR_LD" ]; then
   docker run --rm --entrypoint cat "$IMAGE" "$VENDOR_LD" > "$VENDOR_DIR/$(basename "$VENDOR_LD")"
 fi
-if [ "$ZKVM" = "reference" ]; then
-  cp "$PLATFORM_DIR/link.ld" "$VENDOR_DIR/link.ld"
-fi
 
 # build-guests.sh labels the crafted ELFs of the elf group, and the static
 # checks validate every guest ELF, with the zkVM reference's zkvm-run, so every
 # zkVM's run builds the reference platform image, at the standards commit
 # config.json pins, for out/bin/zkvm-run.
 ZKVM_RUN="out/bin/zkvm-run"
+if [ "$ZKVM" = "reference" ]; then
+  for engine in lean c; do
+    executable="out/bin/zkvm-run-$engine"
+    docker run --rm --entrypoint cat "$IMAGE" "/out/zkvm-run-$engine" > "$executable"
+    chmod +x "$executable"
+  done
+  ln -sfn zkvm-run-lean "$ZKVM_RUN"
+fi
 REFERENCE_MOUNT=()
 if group_selected "$BUILD_SELECTION" elf || group_selected "$BUILD_SELECTION" library; then
   REFERENCE_MOUNT=(-v "$PWD/$ZKVM_RUN:/zkvm-run:ro")
@@ -291,6 +305,7 @@ ACT_IMAGE="${ZKVM}:latest"
 echo "Building the ACT4 image for $ZKVM..."
 docker build --build-arg ARCH_TEST_COMMIT="$(jq -r .act4_commit config.json)" \
   --build-arg ARCH_TEST_VERSION="$(jq -r .act4_version config.json)" \
+  --build-arg STANDARDS_COMMIT="$STANDARDS_COMMIT" \
   -t "$ACT_IMAGE" -f "zkvms/${ZKVM}/act4.Dockerfile" . > "$RESULTS_DIR/eth-act-standards-act-image.log" 2>&1 || {
   echo "  Failed to build $ACT_IMAGE — check $RESULTS_DIR/eth-act-standards-act-image.log"
   exit 3
@@ -307,7 +322,7 @@ docker run --rm --entrypoint bash \
   -v "$PWD/zkvms/${ZKVM}/isa-configs:/act4-config:ro" \
   -v "$PWD/$VENDOR_DIR:/vendor:ro" \
   -v "$PWD/$ELF_DIR:/elfs" \
-  "${REFERENCE_MOUNT[@]}" -e "BUILD_GROUPS=$ACT_GROUPS" \
+  "${REFERENCE_MOUNT[@]}" -e "BUILD_GROUPS=$ACT_GROUPS" -e "REFERENCE_ENGINE=$REFERENCE_ENGINE" \
   "$ACT_IMAGE" -c "/eth-act-standards-tests/build-guests.sh $ZKVM /elfs; status=\$?; chown -R $(id -u):$(id -g) /elfs /cache; exit \$status" \
   > "$RESULTS_DIR/eth-act-standards-build.log" 2>&1 || {
   echo "  Failed to build eth-act standards test guests — check $RESULTS_DIR/eth-act-standards-build.log"

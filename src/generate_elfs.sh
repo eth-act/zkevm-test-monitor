@@ -59,7 +59,11 @@ generate_act4_elfs() {
     echo "Building Docker image for $ZKVM (ELF generation)..."
     ACT4_COMMIT=$(jq -r '.act4_commit // "act4"' config.json)
     ACT4_VERSION=$(jq -r '.act4_version // "act4"' config.json)
-    docker build --build-arg ARCH_TEST_COMMIT="$ACT4_COMMIT" --build-arg ARCH_TEST_VERSION="$ACT4_VERSION" -t "${ZKVM}:latest" -f "$DOCKER_DIR/act4.Dockerfile" . || {
+    local standards_args=()
+    if [ "$ZKVM" = reference ]; then
+      standards_args=(--build-arg "STANDARDS_COMMIT=$(jq -r .zkevm_standards_commit config.json)")
+    fi
+    docker build "${standards_args[@]}" --build-arg ARCH_TEST_COMMIT="$ACT4_COMMIT" --build-arg ARCH_TEST_VERSION="$ACT4_VERSION" -t "${ZKVM}:latest" -f "$DOCKER_DIR/act4.Dockerfile" . || {
       echo "Failed to build Docker image for $ZKVM"
       return 3
     }

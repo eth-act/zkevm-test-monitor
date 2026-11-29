@@ -1,7 +1,5 @@
-// rvmodel_macros.h for the zkVM reference (eth-act/zkevm-standards reference/, run by
-// zkvm-run). The reference performs a static-library function when the PC reaches its
-// symbol: write_output appends to the public output, and reaching _start a second time
-// halts with exit code a0 (main returning).
+// Reference ACT4 tests write the verdict through the reference ABI and then
+// call its non-returning exit slot.
 // PASS/FAIL: write the verdict "PASS" = 0x53534150 or "FAIL" = 0x4c494146
 // (little-endian ASCII) to the public output, as every zkVM does on the ere path, then
 // halt with exit code 0 or 1. The marker is staged in `fromhost`.
@@ -18,7 +16,7 @@
 
 #define RVMODEL_REF_HALT(_MARKER, _EXIT) \
   li t1, _MARKER; la a0, fromhost; sw t1, 0(a0); li a1, 4; call write_output; \
-  li a0, _EXIT; la t0, _start; jr t0;
+  li a0, _EXIT; tail __zkvm_ref_exit;
 
 #define RVMODEL_HALT_PASS RVMODEL_REF_HALT(0x53534150, 0)
 #define RVMODEL_HALT_FAIL RVMODEL_REF_HALT(0x4c494146, 1)

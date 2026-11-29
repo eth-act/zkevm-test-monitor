@@ -1,12 +1,4 @@
-# Builds the zkVM reference platform for the eth-act standards tests: the Lean
-# reference `zkvm-run` from eth-act/zkevm-standards (reference/, at the commit
-# config.json pins), a stub static library with every symbol of the reference's
-# zkvm_library, and the reference linker script.
-#
-# The reference performs a library function when the PC reaches its symbol, so
-# the stub library only defines the symbols (one `ebreak` each, never executed),
-# as reference/tests/run.py does.
-#
+# Build both executable references and their guest library.
 # Debian trixie: its riscv64-unknown-elf-gcc (14) knows Zicclsm; Ubuntu 24.04's
 # (13.2) does not.
 FROM debian:trixie
@@ -19,6 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     gcc-riscv64-unknown-elf \
     git \
+    libgmp-dev \
     python3 \
     rsync \
     z3 \
@@ -37,17 +30,11 @@ RUN test -n "$STANDARDS_COMMIT" && \
     git -C /src submodule update --init reference/sail-riscv && \
     git -C /src rev-parse HEAD > /reference-commit.txt
 
-RUN /src/reference/scripts/build-lean.sh
-
-# The stub library and the linker script, as reference/tests/run.py builds them
-# for the reference-rx profile (text flags 5 = R+X).
-RUN mkdir -p /out && cd /out && \
-    cp /src/reference/lean/.lake/build/bin/zkvm-run /out/zkvm-run && \
-    { printf '  .section .text\n  .balign 4\n'; \
-      for s in $(/out/zkvm-run --list-symbols); do printf '\n  .globl %s\n%s:\n  ebreak\n' "$s" "$s"; done; } > stubs.S && \
-    riscv64-unknown-elf-gcc -march=rv64im_zicclsm -mabi=lp64 -c stubs.S -o stubs.o && \
-    riscv64-unknown-elf-ar rcs libzkvm_reference.a stubs.o && \
-    sed -e 's/@TEXT_FLAGS@/5/' -e 's/@RAM_BASE@/0x80000000/' -e 's/@RAM_END@/0x88000000/' \
-      -e 's/@STACK_BASE@/0x88001000/' -e 's/@STACK_END@/0x88101000/' \
-      /src/reference/tests/stublib/link.ld.in > /out/link.ld && \
+RUN /src/reference/scripts/build-lean.sh && /src/reference/scripts/build-c.sh
+RUN mkdir -p /out && \
+    cp /src/reference/lean/.lake/build/bin/zkvm-run /out/zkvm-run-lean && \
+    cp /src/reference/build/c/zkvm-run /out/zkvm-run-c && \
+    ln -s zkvm-run-lean /out/zkvm-run && \
+    python3 /src/reference/scripts/build-ref-library.py \
+      /src/reference/memory-profiles/reference-rx.json /out && \
     cp /src/reference/memory-profiles/reference-rx.json /out/profile.json

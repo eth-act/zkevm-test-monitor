@@ -53,6 +53,18 @@ RUN mise install ruby gem:bundler uv && \
     BUNDLE_GEMFILE=/act4/framework/src/act/data/Gemfile bundle install && \
     uv sync
 
+# Build the exact same ABI slots as the executable reference.
+ARG STANDARDS_COMMIT
+RUN test -n "$STANDARDS_COMMIT" && \
+    git init -q /zkvm-standards && \
+    git -C /zkvm-standards fetch -q --depth 1 https://github.com/eth-act/zkevm-standards "$STANDARDS_COMMIT" && \
+    git -C /zkvm-standards checkout -q FETCH_HEAD && \
+    python3 /zkvm-standards/reference/scripts/build-ref-library.py \
+      /zkvm-standards/reference/memory-profiles/reference-rx.json /opt/zkvm-ref
+COPY zkvms/reference/act-start.S /opt/zkvm-ref/act-start.S
+RUN riscv64-unknown-elf-gcc -march=rv64im_zicclsm -mabi=lp64 -c \
+    /opt/zkvm-ref/act-start.S -o /opt/zkvm-ref/act-start.o
+
 COPY src/shared/patch_elfs.py /act4/patch_elfs.py
 COPY zkvms/reference/isa-tests-entrypoint.sh /act4/isa-tests-entrypoint.sh
 RUN chmod +x /act4/isa-tests-entrypoint.sh

@@ -174,6 +174,7 @@ fi
 # The vendored optimized-routines tests sweep lengths up to LEN = 250000, which
 # is billions of guest instructions per test. Build them with a smaller LEN.
 AOR_LEN=1024
+if [ "$ZKVM" = reference ] && [ "${REFERENCE_ENGINE:-lean}" = c ]; then AOR_LEN=250000; fi
 if group_selected "$GROUPS_LIST" memory; then
 for f in "$TESTS/rv64i/memory/optimized-routines"/mem*.c; do
   if ! grep -qx '#define LEN 250000' "$f"; then

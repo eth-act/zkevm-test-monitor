@@ -28,6 +28,6 @@
   },
   "sources": {
     "profile": "eth-act/zkevm-standards reference/memory-profiles/reference-rx.json at the pinned commit",
-    "symbols": "reference/tests/stublib/link.ld.in (zkvms/reference/standards/link.ld)"
+    "symbols": "reference/runtime/link.ld.in and the generated reference linker script"
   }
 }
