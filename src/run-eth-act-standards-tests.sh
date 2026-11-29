@@ -27,10 +27,15 @@
 # that is a test name (io-echo) or a group (io, accelerators, memory, termination,
 # elf, layout, guard, library, runtime, runtime-lld) selects exactly that; any
 # other word is a glob (io-write-*) or a substring (bls) of the test names.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'exit 3' ERR
 source "$(dirname "$0")/shared/cuda.sh"
 
-ZKVM="${1:?usage: run-eth-act-standards-tests.sh <zkvm>}"
+if [ "$#" -ne 1 ]; then
+  echo "usage: run-eth-act-standards-tests.sh <zkvm>" >&2
+  exit 2
+fi
+ZKVM=$1
 # ere (default) or noere; see the header.
 BACKEND_KIND="${BACKEND:-ere}"
 # The reference has no ere image and no prover.
@@ -38,13 +43,17 @@ if [ "$ZKVM" = "reference" ]; then
   BACKEND_KIND=noere
   if [ "${ACT4_MODE:-execute}" != "execute" ]; then
     echo "  Error: the reference only executes; ACT4_MODE must be execute"
-    exit 1
+    exit 2
   fi
 fi
 case "$BACKEND_KIND" in
   ere) MODE="${ACT4_MODE:-full}" ;;
   noere) MODE="${ACT4_MODE:-execute}" ;;
-  *) echo "  Error: BACKEND must be ere or noere, not $BACKEND_KIND"; exit 1 ;;
+  *) echo "  Error: BACKEND must be ere or noere, not $BACKEND_KIND"; exit 2 ;;
+esac
+case "$MODE" in
+  execute|prove|full) ;;
+  *) echo "Unknown ACT4_MODE=$MODE (expected execute, prove, or full)" >&2; exit 2 ;;
 esac
 # Proving on the noere path: the zkVM's prover tools for the runner.
 NOERE_PROVE=""
@@ -58,8 +67,8 @@ IMAGE="${ZKVM}-eth-act-standards:latest"
 RESULTS_FILE="$RESULTS_DIR/results-eth-act-standards.json"
 
 if [ ! -d "$PLATFORM_DIR" ]; then
-  echo "  No eth-act standards platform for $ZKVM; skipping"
-  exit 0
+  echo "  No eth-act standards platform for $ZKVM" >&2
+  exit 2
 fi
 mkdir -p "$RESULTS_DIR" out/bin
 
@@ -169,7 +178,7 @@ case "$ZKVM" in
     # Pico runs only through ere: there is no host executor or prover here.
     if [ "$BACKEND_KIND" = "noere" ]; then
       echo "  Error: the noere path is not implemented for pico; run it through ere (unset BACKEND)"
-      exit 1
+      exit 2
     fi
     EXECUTOR_ARG=""
     EMULATOR=""
@@ -179,15 +188,15 @@ case "$ZKVM" in
     # The image pins the Pico version that eth-act/ere uses, so record that commit.
     COMMIT_FILE="$ELF_DIR/vendor-commit.txt"
     ;;
-  *) echo "  eth-act standards tests: no executor for $ZKVM"; exit 1 ;;
+  *) echo "  eth-act standards tests: no executor for $ZKVM"; exit 2 ;;
 esac
 if [ -n "$EMULATOR" ] && [ -z "$IMAGE_EMULATOR" ] && [ ! -f "$EMULATOR" ]; then
   echo "  Error: $EMULATOR not found. Run './run build $ZKVM' first."
-  exit 1
+  exit 3
 fi
 for arg in "${PROVER_ARGS[@]}"; do
   case "$arg" in
-    out/bin/*) [ -f "$arg" ] || { echo "  Error: $arg not found (needed for mode $MODE). Run './run build $ZKVM' first (GPU=1 for zisk)."; exit 1; } ;;
+    out/bin/*) [ -f "$arg" ] || { echo "  Error: $arg not found (needed for mode $MODE). Run './run build $ZKVM' first (GPU=1 for zisk)."; exit 3; } ;;
   esac
 done
 
@@ -208,7 +217,7 @@ echo "Building eth-act standards image for $ZKVM..."
 docker build --build-arg COMMIT_HASH="$COMMIT" "${BUILD_ARGS[@]}" -t "$IMAGE" \
   -f "$PLATFORM_DIR/Dockerfile" "$PLATFORM_DIR" > "$RESULTS_DIR/eth-act-standards-image.log" 2>&1 || {
   echo "  Failed to build $IMAGE — check $RESULTS_DIR/eth-act-standards-image.log"
-  exit 1
+  exit 3
 }
 
 if [ -n "$IMAGE_EMULATOR" ]; then
@@ -245,7 +254,7 @@ if [ "$ZKVM" != "reference" ]; then
     -f zkvms/reference/standards/Dockerfile zkvms/reference/standards \
     > "$RESULTS_DIR/eth-act-standards-reference-image.log" 2>&1 || {
     echo "  Failed to build reference-eth-act-standards:latest — check $RESULTS_DIR/eth-act-standards-reference-image.log"
-    exit 1
+    exit 3
   }
   docker run --rm --entrypoint cat reference-eth-act-standards:latest /out/zkvm-run > "$ZKVM_RUN"
   chmod +x "$ZKVM_RUN"
@@ -259,7 +268,7 @@ docker build --build-arg ARCH_TEST_COMMIT="$(jq -r .act4_commit config.json)" \
   --build-arg ARCH_TEST_VERSION="$(jq -r .act4_version config.json)" \
   -t "$ACT_IMAGE" -f "zkvms/${ZKVM}/act4.Dockerfile" . > "$RESULTS_DIR/eth-act-standards-act-image.log" 2>&1 || {
   echo "  Failed to build $ACT_IMAGE — check $RESULTS_DIR/eth-act-standards-act-image.log"
-  exit 1
+  exit 3
 }
 
 # The guests are cheap to build, so always rebuild them from current sources.
@@ -280,7 +289,7 @@ docker run --rm --entrypoint bash \
   "$ACT_IMAGE" -c "/eth-act-standards-tests/build-guests.sh $ZKVM /elfs; status=\$?; chown -R $(id -u):$(id -g) /elfs /cache; exit \$status" \
   > "$RESULTS_DIR/eth-act-standards-build.log" 2>&1 || {
   echo "  Failed to build eth-act standards test guests — check $RESULTS_DIR/eth-act-standards-build.log"
-  exit 1
+  exit 3
 }
 
 # The runtime guests (groups runtime and runtime-lld) and the static checks of
@@ -291,7 +300,7 @@ echo "Building the runtime guest image..."
 docker build -t "$RUNTIME_IMAGE" - < tests/eth-act-standards/runtime.Dockerfile \
   > "$RESULTS_DIR/eth-act-standards-runtime-image.log" 2>&1 || {
   echo "  Failed to build $RUNTIME_IMAGE — check $RESULTS_DIR/eth-act-standards-runtime-image.log"
-  exit 1
+  exit 3
 }
 echo "Building eth-act standards runtime guests for $ZKVM..."
 docker run --rm --entrypoint bash \
@@ -304,7 +313,7 @@ docker run --rm --entrypoint bash \
   "$RUNTIME_IMAGE" -c "/eth-act-standards-tests/build-runtime-guests.sh $ZKVM /elfs; status=\$?; chown -R $(id -u):$(id -g) /elfs; exit \$status" \
   > "$RESULTS_DIR/eth-act-standards-runtime-build.log" 2>&1 || {
   echo "  Failed to build eth-act standards runtime guests — check $RESULTS_DIR/eth-act-standards-runtime-build.log"
-  exit 1
+  exit 3
 }
 for entry in $IMAGE_COMMIT_FILES; do
   docker run --rm --entrypoint cat "$IMAGE" "${entry%%:*}" > "$ELF_DIR/${entry#*:}"
@@ -318,7 +327,7 @@ if [ -n "$NOERE_PROVE" ] && [ "$ZKVM" != "openvm" ]; then
   if [ "$BUILT_COMMIT" != "$(head -c 8 "$COMMIT_FILE")" ]; then
     echo "  Error: the $ZKVM prover in out/bin is from $BUILT_COMMIT, but the tests run $(head -c 8 "$COMMIT_FILE")."
     echo "  Run './run build $ZKVM' first (GPU=1 for zisk)."
-    exit 1
+    exit 3
   fi
 fi
 
@@ -337,7 +346,7 @@ if [ "$MODE" != "execute" ]; then RUNNER_ARGS+=(--gpu); fi
 echo "Building runner..."
 cargo build --release "${CARGO_ARGS[@]}" --manifest-path src/runner/Cargo.toml > "$RESULTS_DIR/eth-act-standards-runner-build.log" 2>&1 || {
   echo "  Failed to build the runner — check $RESULTS_DIR/eth-act-standards-runner-build.log"
-  exit 1
+  exit 3
 }
 
 RUNNER_JOBS=""
@@ -356,7 +365,7 @@ if [ -n "$NOERE_PROVE" ]; then
     export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$PWD/out/bin/zisk-lib"
   fi
   if [ "$ZKVM" = "sp1" ]; then
-    add_sp1_cuda_runtime || exit 1
+    add_sp1_cuda_runtime || exit 3
   fi
 fi
 
@@ -386,28 +395,29 @@ if [ "$ZKVM" = "reference" ] && [ "$RUNNER_STATUS" -eq 3 ] && [ -f "$RESULTS_FIL
 fi
 if [ "$RUNNER_STATUS" -gt 1 ]; then
   echo "  Error: the runner could not complete the $ZKVM run (exit $RUNNER_STATUS); no history recorded"
-  exit 1
+  if [ "$RUNNER_STATUS" -eq 2 ]; then exit 2; fi
+  exit 3
 fi
 if [ ! -f "$RESULTS_FILE" ]; then
   echo "  Error: no eth-act standards results generated for $ZKVM; no history recorded"
-  exit 1
+  exit 3
 fi
 if [ -n "${TESTS:-}" ]; then
   echo "  eth-act standards ${ZKVM}: $(jq '.passed | length' "$RESULTS_FILE")/$(jq '.total' "$RESULTS_FILE") selected tests passed (TESTS set: no history recorded)"
-  exit 0
+  exit "$RUNNER_STATUS"
 fi
 if [ "$ZKVM" = "reference" ]; then
   echo "  eth-act standards reference: $(jq '.passed | length' "$RESULTS_FILE")/$(jq '.total' "$RESULTS_FILE") passed"
   echo "reference run: history not recorded"
-  exit 0
+  exit "$RUNNER_STATUS"
 fi
 # Every ELF this run built and every static verdict must have a result.
 ELF_COUNT=$(find "$ELF_DIR" -name '*.elf' | wc -l)
 STATIC_RESULTS="$ELF_DIR/library/static-results.json"
 STATIC_COUNT=$(jq length "$STATIC_RESULTS")
-if [ "$(jq .total "$RESULTS_FILE")" -ne "$((ELF_COUNT + STATIC_COUNT))" ]; then
+if ! python3 src/shared/verify-results.py "$ELF_DIR" "$RESULTS_FILE"; then
   echo "  Error: $(jq .total "$RESULTS_FILE") results for $ELF_COUNT ELFs and $STATIC_COUNT static verdicts; no history recorded"
-  exit 1
+  exit 3
 fi
 
 # Tests that expect an abnormal termination or a rejection (.outcome) pass only
@@ -437,6 +447,7 @@ RUN_ENTRY=$(jq -n \
      monitor_commit: $monitor_commit, standards_commit: $standards_commit, isa: $isa,
      mode: $mode, total: $r.total, passed: $r.passed, failed: $r.failed,
      prove_failed: $r.prove_failed, verify_failed: $r.verify_failed,
+     prove_not_tested: ($r.prove_not_tested // []),
      expected_failures: $expected_failures, static_tests: $static_tests,
      has_proving: ($mode != "execute"),
      groups: $r.groups, details: $r.details
@@ -456,3 +467,4 @@ else
 fi
 
 echo "  eth-act standards ${ZKVM}: $(jq '.passed | length' "$RESULTS_FILE")/$(jq '.total' "$RESULTS_FILE") passed"
+exit "$RUNNER_STATUS"

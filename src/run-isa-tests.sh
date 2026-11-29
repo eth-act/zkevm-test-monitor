@@ -95,11 +95,13 @@ process_results() {
       FAILED_JSON=$(jq '.failed' "$RESULTS_FILE")
       PROVE_FAILED_JSON=$(jq '.prove_failed' "$RESULTS_FILE")
       VERIFY_FAILED_JSON=$(jq '.verify_failed' "$RESULTS_FILE")
+      PROVE_NOT_TESTED_JSON=$(jq '.prove_not_tested // []' "$RESULTS_FILE")
     else
       PASSED_JSON="[]"
       FAILED_JSON="[]"
       PROVE_FAILED_JSON="[]"
       VERIFY_FAILED_JSON="[]"
+      PROVE_NOT_TESTED_JSON="[]"
     fi
 
     # Check if proving was attempted (summary has "proved" field)
@@ -130,9 +132,10 @@ process_results() {
       --argjson failed "$FAILED_JSON" \
       --argjson prove_failed "$PROVE_FAILED_JSON" \
       --argjson verify_failed "$VERIFY_FAILED_JSON" \
+      --argjson prove_not_tested "$PROVE_NOT_TESTED_JSON" \
       --argjson has_proving "$HAS_PROVING" \
       --arg notes "$NOTES" \
-      '{date: $date, commit: $commit, monitor_commit: $monitor_commit, act4_commit: $act4_commit, act4_version: $act4_version, isa: $isa, total: $total, passed: $passed, failed: $failed, prove_failed: $prove_failed, verify_failed: $verify_failed, has_proving: $has_proving} | if $notes != "" then . + {notes: $notes} else . end')
+      '{date: $date, commit: $commit, monitor_commit: $monitor_commit, act4_commit: $act4_commit, act4_version: $act4_version, isa: $isa, total: $total, passed: $passed, failed: $failed, prove_failed: $prove_failed, verify_failed: $verify_failed, prove_not_tested: $prove_not_tested, has_proving: $has_proving} | if $notes != "" then . + {notes: $notes} else . end')
 
     if [ "$BACKEND_KIND" = "ere" ]; then
       RUN_ENTRY=$(jq -c --slurpfile ere "${RESULTS_DIR}/ere-act4-${FILE_LABEL}.json" \
@@ -586,31 +589,57 @@ run_ere_pipeline() {
   # Standard ISA mode: execute, prove or full (execute + prove + verify, default).
   local MODE="${ACT4_MODE:-full}"
 
-  generate_act4_elfs "$ZKVM" "$ELF_DIR" || return 1
+  case "$MODE" in
+    execute|prove|full) ;;
+    *) echo "Unknown ACT4_MODE=$MODE (expected execute, prove, or full)" >&2; return 2 ;;
+  esac
+  local status=0
+  generate_act4_elfs "$ZKVM" "$ELF_DIR" || { status=$?; return "$status"; }
 
   # Always build: cargo rebuilds only what changed, so the binary is never stale.
   local RUNNER="src/runner/target/ere/release/runner"
   echo "  Building runner (ere)..."
   cargo build --release --quiet --features ere --target-dir src/runner/target/ere \
-    --manifest-path src/runner/Cargo.toml || { echo "  Failed to build runner (ere)"; return 1; }
+    --manifest-path src/runner/Cargo.toml || { echo "  Failed to build runner (ere)"; return 3; }
 
-  rm -rf "$OUT_DIR" && mkdir -p "$OUT_DIR"
-  # Proving needs the GPU images; execute runs on the CPU images.
-  local GPU_ARG=""
-  [ "$MODE" != "execute" ] && GPU_ARG="--gpu"
+  local STAGE BACKUP GPU_ARGS=()
+  STAGE=$(mktemp -d "out/$ZKVM/.ere-run.XXXXXX") || return 3
+  [ "$MODE" = execute ] || GPU_ARGS=(--gpu)
 
-  echo "Running $ZKVM target suite on ere (mode: $MODE)..."
-  "$RUNNER" --zkvm "ere-$ZKVM" --elf-dir "$ELF_DIR/target" --output-dir "$OUT_DIR" \
-    --suite act4-standard --label standard-isa --mode "$MODE" $GPU_ARG || true
-
-  # The instruction-address-misaligned suite, execute only (on the same image).
-  echo "Running $ZKVM misaligned suite on ere (mode: execute)..."
-  "$RUNNER" --zkvm "ere-$ZKVM" --elf-dir "$ELF_DIR/misaligned" --output-dir "$OUT_DIR" \
-    --suite act4-misaligned --label misaligned --mode execute $GPU_ARG || true
-
-  # ere runs the Standard ISA suite (RV64IM_Zicclsm) and the misaligned suite.
-  ERE_MODE="$MODE" ERE_SUITES=standard process_results "$ZKVM" "" ere
-  ERE_MODE=execute ERE_SUITES=misaligned process_results "$ZKVM" "" ere
+  local kind subtree label rc highest=0
+  local valid_suites=()
+  for kind in standard misaligned; do
+    if [ "$kind" = standard ]; then
+      subtree=target
+      label=standard-isa
+    else
+      subtree=misaligned
+      label=misaligned
+    fi
+    echo "Running $ZKVM $kind suite on ere (mode: $MODE)..."
+    rc=0
+    "$RUNNER" --zkvm "ere-$ZKVM" --elf-dir "$ELF_DIR/$subtree" --output-dir "$STAGE" \
+      --suite "act4-$kind" --label "$label" --mode "$MODE" "${GPU_ARGS[@]}" || rc=$?
+    if [ "$rc" -le 1 ]; then
+      if python3 src/shared/verify-results.py "$ELF_DIR/$subtree" "$STAGE/results-act4-$label.json"; then
+        valid_suites+=("$kind")
+      else
+        rc=3
+      fi
+    elif [ "$rc" -gt 3 ]; then
+      rc=3
+    fi
+    (( rc <= highest )) || highest=$rc
+  done
+  if [ -e "$OUT_DIR" ]; then
+    BACKUP=$(mktemp -d "out/$ZKVM/.ere-previous.XXXXXX") || return 3
+    mv -- "$OUT_DIR" "$BACKUP/ere" || return 3
+  fi
+  mv -- "$STAGE" "$OUT_DIR" || return 3
+  for kind in "${valid_suites[@]}"; do
+    ERE_MODE="$MODE" ERE_SUITES="$kind" process_results "$ZKVM" "" ere || highest=3
+  done
+  return "$highest"
 }
 
 # run_reference_pipeline — the suites on the zkVM reference (eth-act/zkevm-standards
@@ -630,17 +659,25 @@ run_reference_pipeline() {
   local RUNNER="src/runner/target/release/runner"
   cargo build --release --quiet --manifest-path src/runner/Cargo.toml || { echo "  Failed to build runner"; return 1; }
   mkdir -p "$OUT_DIR"
+  local highest=0 rc=0
   local REF_ARGS=(--zkvm reference --binary out/bin/zkvm-run --profile zkvms/reference/standards/profile.json --mode execute)
   echo "Running the Full ISA suite (I, M) on the reference..."
   "$RUNNER" "${REF_ARGS[@]}" --elf-dir "$ELF_DIR/native" --output-dir "$OUT_DIR" \
-    --suite act4-full --label full-isa || true
+    --suite act4-full --label full-isa || rc=$?
+  (( rc <= highest )) || highest=$rc
+  rc=0
   echo "Running the Standard ISA suite (I, M, Misalign) on the reference..."
   "$RUNNER" "${REF_ARGS[@]}" --elf-dir "$ELF_DIR/target" --output-dir "$OUT_DIR" \
-    --suite act4-standard --label standard-isa || true
+    --suite act4-standard --label standard-isa || rc=$?
+  (( rc <= highest )) || highest=$rc
+  rc=0
   echo "Running the misaligned suite on the reference..."
   "$RUNNER" "${REF_ARGS[@]}" --elf-dir "$ELF_DIR/misaligned" --output-dir "$OUT_DIR" \
-    --suite act4-misaligned --label misaligned || true
+    --suite act4-misaligned --label misaligned || rc=$?
+  (( rc <= highest )) || highest=$rc
+  rc=0
   echo "reference run: history not recorded"
+  return "$highest"
 }
 
 # BACKEND=ere (default) runs only the Standard ISA and misaligned suites of OpenVM, Pico,
@@ -654,29 +691,35 @@ case "$BACKEND" in
   *) echo "Unknown BACKEND=$BACKEND (expected noere or ere)" >&2; exit 2 ;;
 esac
 
+highest=0
 for ZKVM in $ZKVMS; do
+  status=0
   if [ "$ZKVM" = "reference" ]; then
     # The reference runs only when named: it records no history.
-    [ "$TARGETS" = "all" ] || run_reference_pipeline || true
+    [ "$TARGETS" = "all" ] || run_reference_pipeline || status=$?
   elif [ "$BACKEND" = "ere" ] && [[ " openvm pico sp1 zisk " == *" $ZKVM "* ]]; then
-    run_ere_pipeline "$ZKVM" || true
+    run_ere_pipeline "$ZKVM" || status=$?
   elif [ "$ZKVM" = "pico" ]; then
     # A run of all zkVMs skips Pico; an explicit request fails.
     if [ "$TARGETS" = "all" ]; then
       echo "Skipping pico: it has no noere path"
     else
       echo "  Error: the noere path is not implemented for pico; run it through ere (unset BACKEND)"
-      exit 1
+      status=2
     fi
   elif [ "$ZKVM" = "zisk" ]; then
-    run_zisk_split_pipeline || true
+    run_zisk_split_pipeline || status=$?
   elif [ "$ZKVM" = "lambdavm" ]; then
-    run_lambdavm_split_pipeline || true
+    run_lambdavm_split_pipeline || status=$?
   elif [ "$ZKVM" = "sp1" ]; then
-    run_sp1_split_pipeline || true
+    run_sp1_split_pipeline || status=$?
   elif [ "$ZKVM" = "openvm" ]; then
-    run_openvm_split_pipeline || true
+    run_openvm_split_pipeline || status=$?
   else
-    echo "  Warning: No test pipeline for $ZKVM, skipping"
+    echo "  Error: No test pipeline for $ZKVM" >&2
+    status=2
   fi
+  (( status <= 3 )) || status=3
+  (( status <= highest )) || highest=$status
 done
+exit "$highest"
