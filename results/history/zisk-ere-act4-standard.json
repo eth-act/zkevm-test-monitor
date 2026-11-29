@@ -186,6 +186,535 @@
       "resource": "gpu",
       "prove_timeout_secs": 120,
       "mode": "full"
+    },
+    {
+      "date": "2026-11-29T13:17:29Z",
+      "monitor_commit": "85bc8a42",
+      "act4_commit": "6e8a45123f14cebfb3df151a0e7b849b4389b33b",
+      "act4_version": "4.1.0",
+      "isa": "RV64IMFDAC_Zicclsm",
+      "total": 72,
+      "passed": [
+        "I-add-00",
+        "I-addi-00",
+        "I-addiw-00",
+        "I-addw-00",
+        "I-and-00",
+        "I-andi-00",
+        "I-auipc-00",
+        "I-beq-00",
+        "I-bge-00",
+        "I-bgeu-00",
+        "I-blt-00",
+        "I-bltu-00",
+        "I-bne-00",
+        "I-fence-00",
+        "I-jal-00",
+        "I-jalr-00",
+        "I-lb-00",
+        "I-lbu-00",
+        "I-ld-00",
+        "I-lh-00",
+        "I-lhu-00",
+        "I-lui-00",
+        "I-lw-00",
+        "I-lwu-00",
+        "I-nop-00",
+        "I-or-00",
+        "I-ori-00",
+        "I-sb-00",
+        "I-sd-00",
+        "I-sh-00",
+        "I-sll-00",
+        "I-slli-00",
+        "I-slliw-00",
+        "I-sllw-00",
+        "I-slt-00",
+        "I-slti-00",
+        "I-sltiu-00",
+        "I-sltu-00",
+        "I-sra-00",
+        "I-srai-00",
+        "I-sraiw-00",
+        "I-sraw-00",
+        "I-srl-00",
+        "I-srli-00",
+        "I-srliw-00",
+        "I-srlw-00",
+        "I-sub-00",
+        "I-subw-00",
+        "I-sw-00",
+        "I-xor-00",
+        "I-xori-00",
+        "M-div-00",
+        "M-divu-00",
+        "M-divuw-00",
+        "M-divw-00",
+        "M-mul-00",
+        "M-mulh-00",
+        "M-mulhsu-00",
+        "M-mulhu-00",
+        "M-mulw-00",
+        "M-rem-00",
+        "M-remu-00",
+        "M-remuw-00",
+        "M-remw-00",
+        "Misalign-ld-00",
+        "Misalign-lh-00",
+        "Misalign-lhu-00",
+        "Misalign-lw-00",
+        "Misalign-lwu-00",
+        "Misalign-sd-00",
+        "Misalign-sh-00",
+        "Misalign-sw-00"
+      ],
+      "failed": [],
+      "prove_failed": [],
+      "verify_failed": [],
+      "prove_not_tested": [],
+      "case_results": {
+        "rv64i/I/I-add-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-addi-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-addiw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-addw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-and-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-andi-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-auipc-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-beq-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-bge-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-bgeu-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-blt-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-bltu-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-bne-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-fence-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-jal-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-jalr-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-lb-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-lbu-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-ld-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-lh-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-lhu-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-lui-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-lw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-lwu-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-nop-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-or-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-ori-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-sb-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-sd-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-sh-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-sll-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-slli-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-slliw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-sllw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-slt-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-slti-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-sltiu-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-sltu-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-sra-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-srai-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-sraiw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-sraw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-srl-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-srli-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-srliw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-srlw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-sub-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-subw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-sw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-xor-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/I/I-xori-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/M/M-div-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/M/M-divu-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/M/M-divuw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/M/M-divw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/M/M-mul-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/M/M-mulh-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/M/M-mulhsu-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/M/M-mulhu-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/M/M-mulw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/M/M-rem-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/M/M-remu-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/M/M-remuw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/M/M-remw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/Misalign/Misalign-ld-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/Misalign/Misalign-lh-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/Misalign/Misalign-lhu-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/Misalign/Misalign-lw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/Misalign/Misalign-lwu-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/Misalign/Misalign-sd-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/Misalign/Misalign-sh-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "rv64i/Misalign/Misalign-sw-00": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        }
+      },
+      "has_proving": true,
+      "ere_rev": "4d21321",
+      "ere_version": "0.20.2",
+      "ere_image": "ghcr.io/eth-act/ere/ere-server-zisk@sha256:561745b7974a0b7abc86bf10c3f45e8095ee037478811032e9aff4b7b8ad18c7",
+      "sdk_version": "v1.4.0-alpha",
+      "resource": "gpu",
+      "prove_timeout_secs": 10800,
+      "execute_timeout_secs": 600,
+      "mode": "full"
     }
   ]
 }
