@@ -302,7 +302,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--library", required=True)
     parser.add_argument("--linker-script")
-    parser.add_argument("--probe-object", required=True)
+    parser.add_argument("--probe-object")
+    parser.add_argument("--library-link-dir", type=Path, help="runtime link artifacts for library checks")
+    parser.add_argument("--runtime-only", action="store_true", help="report only selected runtime link errors")
     parser.add_argument("--zkvm-run", type=Path, help="the zkVM reference's zkvm-run")
     parser.add_argument("--profile", type=Path, help="the zkVM's profile.json")
     parser.add_argument("out", type=Path)
@@ -310,12 +312,15 @@ def main():
     if (args.zkvm_run is None) != (args.profile is None):
         parser.error("--zkvm-run and --profile go together")
 
-    check_probe_object(args.probe_object)
+    if not args.runtime_only:
+        if not args.probe_object:
+            parser.error("--probe-object is required for library checks")
+        check_probe_object(args.probe_object)
     requirements, covered = requirement_lists()
     script = args.linker_script
     no_script = ["the zkVM supplies no linker script"]
 
-    results = [
+    results = [] if args.runtime_only else [
         verdict("lib-archive", check_archive(args.library)),
         verdict("lib-linker-script", [] if script else no_script),
         verdict("lib-script-phdrs", check_phdrs(script) if script else no_script),
@@ -325,7 +330,10 @@ def main():
         for path in sorted((args.out / group).glob("*.link-error")):
             name = path.name.removesuffix(".link-error")
             results.append(verdict(name, [f"does not link with {linker}: {link_failure(path)}"], group))
-        for path in sorted((args.out / group).glob("*.elf")):
+        if args.runtime_only:
+            continue
+        link_dir = args.library_link_dir or args.out
+        for path in sorted((link_dir / group).glob("*.elf")):
             elfs.append((path, Elf(path)))
         probe = args.out / "library" / f"rt-segments{suffix}.probe"
         results += [

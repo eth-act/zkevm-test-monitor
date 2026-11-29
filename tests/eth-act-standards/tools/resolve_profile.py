@@ -37,12 +37,20 @@ def main():
     names = profile.pop("symbols", {})
     profile.pop("sources", None)
     bottom, top = names.get("stack_bottom"), names.get("stack_top")
+    if bottom and not top:
+        sys.exit(f"{profile_path}: stack bottom is declared without a stack top")
     if bottom and top:
         table = symbols(elf)
         missing = [n for n in (bottom, top) if n not in table]
         if missing:
             sys.exit(f"{elf}: stack symbol(s) {', '.join(missing)} not defined")
-        profile["stack"] = {"base": hex(table[bottom]), "size": hex(table[top] - table[bottom])}
+        lo, hi = table[bottom], table[top]
+        space = profile["address_space"]
+        base, size = int(space["base"], 16), int(space["size"], 16)
+        if not 0 <= base <= lo < hi <= base + size <= 2**64:
+            sys.exit(f"{elf}: invalid stack bounds {bottom}={lo:#x} and {top}={hi:#x} "
+                     f"for address space [{base:#x}, {base + size:#x})")
+        profile["stack"] = {"base": hex(lo), "size": hex(hi - lo)}
     with open(out, "w") as f:
         json.dump(profile, f, indent=2)
         f.write("\n")

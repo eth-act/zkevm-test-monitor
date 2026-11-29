@@ -30,6 +30,18 @@
 set -Eeuo pipefail
 trap 'exit 3' ERR
 source "$(dirname "$0")/shared/cuda.sh"
+source tests/eth-act-standards/build-groups.sh
+BUILD_RESTRICTED=${BUILD_GROUPS+x}
+BUILD_SELECTION=$(normalize_build_groups "${BUILD_GROUPS-$STANDARDS_BUILD_GROUPS}") || exit $?
+ACT_GROUPS=""
+RUNTIME_GROUPS=""
+for group in $BUILD_SELECTION; do
+  case "$group" in
+    library|runtime|runtime-lld) RUNTIME_GROUPS="${RUNTIME_GROUPS:+$RUNTIME_GROUPS }$group" ;;
+    *) ACT_GROUPS="${ACT_GROUPS:+$ACT_GROUPS }$group" ;;
+  esac
+done
+
 
 if [ "$#" -ne 1 ]; then
   echo "usage: run-eth-act-standards-tests.sh <zkvm>" >&2
@@ -248,7 +260,11 @@ fi
 # zkVM's run builds the reference platform image, at the standards commit
 # config.json pins, for out/bin/zkvm-run.
 ZKVM_RUN="out/bin/zkvm-run"
-if [ "$ZKVM" != "reference" ]; then
+REFERENCE_MOUNT=()
+if group_selected "$BUILD_SELECTION" elf || group_selected "$BUILD_SELECTION" library; then
+  REFERENCE_MOUNT=(-v "$PWD/$ZKVM_RUN:/zkvm-run:ro")
+fi
+if [ "$ZKVM" != "reference" ] && [ "${#REFERENCE_MOUNT[@]}" -gt 0 ]; then
   echo "Building the reference platform image for zkvm-run..."
   docker build --build-arg "STANDARDS_COMMIT=$STANDARDS_COMMIT" -t reference-eth-act-standards:latest \
     -f zkvms/reference/standards/Dockerfile zkvms/reference/standards \
@@ -262,6 +278,15 @@ fi
 
 # The guests are built as ACT4 C tests in the zkVM's ACT4 image, the image the
 # ISA tests use (same Dockerfile and build arguments as src/run-isa-tests.sh).
+rm -rf "$ELF_DIR"
+mkdir -p "$ELF_DIR" "$VECTOR_CACHE"
+omitted=()
+for group in $STANDARDS_BUILD_GROUPS; do
+  group_selected "$BUILD_SELECTION" "$group" || omitted+=("$group")
+done
+jq -n --args '$ARGS.positional' -- "${omitted[@]}" > "$ELF_DIR/omitted-build-groups.json"
+
+if [ -n "$ACT_GROUPS" ]; then
 ACT_IMAGE="${ZKVM}:latest"
 echo "Building the ACT4 image for $ZKVM..."
 docker build --build-arg ARCH_TEST_COMMIT="$(jq -r .act4_commit config.json)" \
@@ -271,9 +296,6 @@ docker build --build-arg ARCH_TEST_COMMIT="$(jq -r .act4_commit config.json)" \
   exit 3
 }
 
-# The guests are cheap to build, so always rebuild them from current sources.
-rm -rf "$ELF_DIR"
-mkdir -p "$ELF_DIR" "$VECTOR_CACHE"
 echo "Building eth-act standards test guests for $ZKVM..."
 # ACT runs as root in its image (uv and UDB write inside /act4); the outputs
 # are handed back to the calling user.
@@ -285,16 +307,19 @@ docker run --rm --entrypoint bash \
   -v "$PWD/zkvms/${ZKVM}/isa-configs:/act4-config:ro" \
   -v "$PWD/$VENDOR_DIR:/vendor:ro" \
   -v "$PWD/$ELF_DIR:/elfs" \
-  -v "$PWD/$ZKVM_RUN:/zkvm-run:ro" \
+  "${REFERENCE_MOUNT[@]}" -e "BUILD_GROUPS=$ACT_GROUPS" \
   "$ACT_IMAGE" -c "/eth-act-standards-tests/build-guests.sh $ZKVM /elfs; status=\$?; chown -R $(id -u):$(id -g) /elfs /cache; exit \$status" \
   > "$RESULTS_DIR/eth-act-standards-build.log" 2>&1 || {
   echo "  Failed to build eth-act standards test guests — check $RESULTS_DIR/eth-act-standards-build.log"
   exit 3
 }
 
+fi
+
 # The runtime guests (groups runtime and runtime-lld) and the static checks of
 # the library, its linker script and the guest ELFs (group library, in
 # library/static-results.json).
+if [ -n "$RUNTIME_GROUPS" ]; then
 RUNTIME_IMAGE="eth-act-standards-runtime:latest"
 echo "Building the runtime guest image..."
 docker build -t "$RUNTIME_IMAGE" - < tests/eth-act-standards/runtime.Dockerfile \
@@ -309,12 +334,13 @@ docker run --rm --entrypoint bash \
   -v "$PWD/$STANDARDS_DIR:/zkevm-standards:ro" \
   -v "$PWD/$VENDOR_DIR:/vendor:ro" \
   -v "$PWD/$ELF_DIR:/elfs" \
-  -v "$PWD/$ZKVM_RUN:/zkvm-run:ro" \
+  "${REFERENCE_MOUNT[@]}" -e "BUILD_GROUPS=$RUNTIME_GROUPS" \
   "$RUNTIME_IMAGE" -c "/eth-act-standards-tests/build-runtime-guests.sh $ZKVM /elfs; status=\$?; chown -R $(id -u):$(id -g) /elfs; exit \$status" \
   > "$RESULTS_DIR/eth-act-standards-runtime-build.log" 2>&1 || {
   echo "  Failed to build eth-act standards runtime guests — check $RESULTS_DIR/eth-act-standards-runtime-build.log"
   exit 3
 }
+fi
 for entry in $IMAGE_COMMIT_FILES; do
   docker run --rm --entrypoint cat "$IMAGE" "${entry%%:*}" > "$ELF_DIR/${entry#*:}"
 done
@@ -399,8 +425,8 @@ if [ ! -f "$RESULTS_FILE" ]; then
   echo "  Error: no eth-act standards results generated for $ZKVM; no history recorded"
   exit 3
 fi
-if [ -n "${TESTS:-}" ]; then
-  echo "  eth-act standards ${ZKVM}: $(jq '.passed | length' "$RESULTS_FILE")/$(jq '.total' "$RESULTS_FILE") selected tests passed (TESTS set: no history recorded)"
+if [ -n "${TESTS:-}" ] || [ -n "$BUILD_RESTRICTED" ]; then
+  echo "  eth-act standards ${ZKVM}: $(jq '.passed | length' "$RESULTS_FILE")/$(jq '.total' "$RESULTS_FILE") selected tests passed (selected build or run: no history recorded)"
   exit "$RUNNER_STATUS"
 fi
 if [ "$ZKVM" = "reference" ]; then
