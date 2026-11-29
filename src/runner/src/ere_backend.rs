@@ -537,24 +537,19 @@ fn prove_failure(
 
 /// Only known loader diagnostics classify a setup error as a guest rejection.
 fn setup_termination(kind: zkVMKind, err: &anyhow::Error) -> Termination {
-    match (kind, vm_message(err)) {
-        (zkVMKind::SP1, Some(message))
-            if message.starts_with("Failed to setup ELF: failed to disassemble program: invalid entrypoint, entry: ") =>
-                Termination::Rejected,
-        // In the pinned Pico SDK, ProveError::InvalidElf is returned by the
-        // ELF parser. ere's PicoProver::setup preserves the old program on error.
-        (zkVMKind::Pico, Some(message))
-            if DOCKER_IMAGE_TAG == "4d21321" && kind.sdk_version() == "v3.1.5"
-                && message.strip_prefix("Initialize prover failed: invalid ELF: ")
-                    .is_some_and(|reason| !reason.is_empty()) =>
-                Termination::Rejected,
-        // The pinned OpenVM adapter wraps only Elf::decode in DecodeElf,
-        // before transpiling or changing any of the prover's state.
-        (zkVMKind::OpenVM, Some(message))
-            if DOCKER_IMAGE_TAG == "4d21321" && kind.sdk_version() == "v2.1.0-preview"
-                && message.strip_prefix("Decode elf failed: ")
-                    .is_some_and(|reason| !reason.is_empty()) =>
-                Termination::Rejected,
+    if DOCKER_IMAGE_TAG != "4d21321" {
+        return Termination::HostError;
+    }
+    let prefix = match (kind, kind.sdk_version()) {
+        // Each adapter wraps only the input decoder here. These errors happen
+        // before the prover changes to the rejected program.
+        (zkVMKind::SP1, "v6.9.0") => "Failed to setup ELF: failed to disassemble program: ",
+        (zkVMKind::Pico, "v3.1.5") => "Initialize prover failed: invalid ELF: ",
+        (zkVMKind::OpenVM, "v2.1.0-preview") => "Decode elf failed: ",
+        _ => return Termination::HostError,
+    };
+    match vm_message(err).and_then(|message| message.strip_prefix(prefix)) {
+        Some(reason) if !reason.is_empty() => Termination::Rejected,
         _ => Termination::HostError,
     }
 }
@@ -669,6 +664,17 @@ mod tests {
         assert_eq!(execution_termination(kind, &executed(Err(loader))), Termination::HostError);
         let transpiler = EreError::zkVM("Transpile failed: unsupported instruction".into()).into();
         assert_eq!(setup_termination(kind, &transpiler), Termination::HostError);
+    }
+
+    #[test]
+    fn sp1_decoder_rejection_is_distinct_from_prover_setup_failure() {
+        let kind = zkVMKind::SP1;
+        let loader = EreError::zkVM(
+            "Failed to setup ELF: failed to disassemble program: Could not read bytes in range [0x440, 0x444)".into(),
+        ).into();
+        assert_eq!(setup_termination(kind, &loader), Termination::Rejected);
+        let gpu_setup = EreError::zkVM("Failed to setup ELF: could not initialize the prover".into()).into();
+        assert_eq!(setup_termination(kind, &gpu_setup), Termination::HostError);
     }
 
     #[test]
