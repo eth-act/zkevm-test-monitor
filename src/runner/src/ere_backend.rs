@@ -541,6 +541,13 @@ fn setup_termination(kind: zkVMKind, err: &anyhow::Error) -> Termination {
         (zkVMKind::SP1, Some(message))
             if message.starts_with("Failed to setup ELF: failed to disassemble program: invalid entrypoint, entry: ") =>
                 Termination::Rejected,
+        // In the pinned Pico SDK, ProveError::InvalidElf is returned by the
+        // ELF parser. ere's PicoProver::setup preserves the old program on error.
+        (zkVMKind::Pico, Some(message))
+            if DOCKER_IMAGE_TAG == "4d21321" && kind.sdk_version() == "v3.1.5"
+                && message.strip_prefix("Initialize prover failed: invalid ELF: ")
+                    .is_some_and(|reason| !reason.is_empty()) =>
+                Termination::Rejected,
         _ => Termination::HostError,
     }
 }
@@ -624,6 +631,25 @@ mod tests {
         ] {
             assert!(!is_proof_refusal(kind, &err));
             assert!(!is_verifier_rejection(kind, &err));
+        }
+    }
+
+    #[test]
+    fn pico_invalid_elf_is_distinct_from_setup_panic() {
+        let kind = zkVMKind::Pico;
+        let loader = EreError::zkVM(
+            "Initialize prover failed: invalid ELF: must be executable".into(),
+        ).into();
+        assert_eq!(setup_termination(kind, &loader), Termination::Rejected);
+        assert_eq!(setup_termination(zkVMKind::Zisk, &loader), Termination::HostError);
+        assert_eq!(execution_termination(kind, &executed(Err(loader))), Termination::HostError);
+        for message in [
+            "setup panicked",
+            "Initialize prover failed: missing verifier key bundle",
+            "Initialize prover failed: invalid ELF: ",
+        ] {
+            let err = EreError::zkVM(message.into()).into();
+            assert_eq!(setup_termination(kind, &err), Termination::HostError);
         }
     }
 
