@@ -52,7 +52,6 @@ import re
 import struct
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
@@ -175,23 +174,27 @@ def check_reference(elfs, zkvm_run, profile, out, flag):
     if not elfs:
         return ["no guest ELF was built"]
     failures = []
-    with tempfile.TemporaryDirectory() as work:
-        resolved = Path(work) / "profile.json"
-        for elf in elfs:
-            name = elf.relative_to(out)
-            resolve = subprocess.run([sys.executable, str(Path(__file__).with_name("resolve_profile.py")),
-                                      str(profile), str(elf), str(resolved)], capture_output=True, text=True)
-            if resolve.returncode != 0:
-                failures.append(f"{name}: {(resolve.stderr or resolve.stdout).strip()}")
-                continue
-            run = subprocess.run([str(zkvm_run), flag, str(resolved), str(elf)], capture_output=True, text=True)
-            answer = run.stdout.strip()
-            if run.returncode == 0 and answer == "OK":
-                continue
-            if (run.returncode, answer.split(" ")[0]) in ((2, "REJECT"), (3, "UNDECODABLE")):
-                failures.append(f"{name}: {answer}")
-            else:
-                sys.exit(f"error: zkvm-run {flag} {elf}: exit {run.returncode}: {answer or run.stderr.strip()}")
+    for elf in elfs:
+        name = elf.relative_to(out)
+        prefix = out / "reference-static" / name
+        prefix.parent.mkdir(parents=True, exist_ok=True)
+        resolved = prefix.with_suffix(".resolved-profile.json")
+        resolve = subprocess.run([sys.executable, str(Path(__file__).with_name("resolve_profile.py")),
+                                  str(profile), str(elf), str(resolved)], capture_output=True, text=True)
+        if resolve.returncode != 0:
+            detail = (resolve.stderr or resolve.stdout).strip()
+            prefix.with_suffix(".profile.stderr").write_text(resolve.stderr)
+            sys.exit(f"error: profile resolution for {name}: {detail}")
+        run = subprocess.run([str(zkvm_run), flag, str(resolved), str(elf)], capture_output=True, text=True)
+        prefix.with_suffix(f".{flag[2:]}.stderr").write_text(run.stderr)
+        prefix.with_suffix(f".{flag[2:]}.stdout").write_text(run.stdout)
+        answer = run.stdout.strip()
+        if run.returncode == 0 and answer == "OK":
+            continue
+        if (run.returncode, answer.split(" ")[0]) in ((2, "REJECT"), (3, "UNDECODABLE")):
+            failures.append(f"{name}: {answer}")
+        else:
+            sys.exit(f"error: zkvm-run {flag} {elf}: exit {run.returncode}: {answer or run.stderr.strip()}")
     return failures
 
 
