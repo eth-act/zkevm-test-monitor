@@ -20,8 +20,11 @@ depending on its input. The compile and proof inputs travel through the publishe
 The comparison uses the exit code returned by `verify_any_exit_code`. The report shows
 which of the claims 0, 1 and 2 agree with the authenticated statement. The aligned
 control requires the expected public output, and the panic control requires empty output.
+Both genuine proofs also go through the success-only verifier. It must accept
+the aligned proof and return its specific nonzero-exit rejection for the panic
+proof. A generic setup or transport error leaves that control incomplete.
 
-The program writes the ELF and the verified claims to the evidence directory. Its results
+The program writes the ELF, the two unmodified proofs and the verified claims to the evidence directory. Its results
 are an opt-in probe and do not enter dashboard history. This finite test checks the adapter's
 handling of an authenticated code. Universal soundness remains a property of the verifier's
 contract.
