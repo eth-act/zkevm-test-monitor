@@ -138,7 +138,8 @@ impl TestEntry {
                 execution: "not_applicable",
                 prove: "not_applicable",
                 verify: "not_applicable",
-                verdict: if verdict.passed { "pass" } else { "fail" },
+                verdict: if verdict.not_tested { "not_tested" }
+                    else if verdict.passed { "pass" } else { "fail" },
                 reason: verdict.detail.clone(),
             },
         }
@@ -184,7 +185,9 @@ pub fn write_results(
     let mut verify_failed_names = Vec::new();
 
     for e in &sorted {
-        if !e.passed {
+        if e.case_result.verdict == "not_tested" {
+            continue;
+        } else if !e.passed {
             failed_names.push(e.name.clone());
         } else if e.prove_status.as_deref() == Some("failed") {
             prove_failed_names.push(e.name.clone());
