@@ -66,13 +66,6 @@ struct Cli {
     #[arg(long)]
     groups: bool,
 
-    /// Groups in which a host error fails only its test, not the run
-    /// (comma-separated). The backends report an ELF that the zkVM does not
-    /// load as a host error. The eth-act standards runtime guests link with
-    /// the vendor's linker script, so such an ELF is a finding of that test.
-    #[arg(long, value_delimiter = ',')]
-    host_error_fails_test: Vec<String>,
-
     /// Number of parallel test jobs (default: auto-detect).
     #[arg(short = 'j', long = "jobs")]
     jobs: Option<usize>,
@@ -144,7 +137,7 @@ fn main() {
         let standards = suite_kind == Suite::Standards;
         let (ere, provenance) = runner::ere_backend::EreBackend::new(name, cli.gpu, standards, &cli.elf_dir).unwrap_or_else(|e| {
             eprintln!("error: {e:#}");
-            process::exit(2);
+            process::exit(3);
         });
         let mut runs = suite::run_elfs(&elfs, 1, |elf| {
             suite::run_one_with(&cli.zkvm, suite_kind, elf, |elf, vectors| {
@@ -200,16 +193,16 @@ fn report(
         eprintln!("error: no ELFs found in {}", cli.elf_dir.display());
         process::exit(2);
     }
-    let host_errors = suite::run_host_errors(runs, &cli.host_error_fails_test);
+    let host_errors = suite::run_host_errors(runs);
     let entries: Vec<TestEntry> = runs
         .iter()
-        .map(|(path, result)| TestEntry::from_run(path, result))
+        .map(|(path, result)| TestEntry::from_run(&cli.elf_dir, path, result))
         .chain(statics.iter().map(TestEntry::from_static))
         .collect();
 
     if let Err(e) = std::fs::create_dir_all(&cli.output_dir) {
         eprintln!("error: failed to create output dir: {e}");
-        process::exit(2);
+        process::exit(3);
     }
 
     let file_stem = match &cli.label {
@@ -225,15 +218,15 @@ fn report(
         cli.groups,
     ) {
         eprintln!("error: failed to write results: {e}");
-        process::exit(2);
+        process::exit(3);
     }
 
     if let Err(e) = finish() {
         eprintln!("error: failed to write ere run records: {e:#}");
-        process::exit(2);
+        process::exit(3);
     }
 
-    let passed = entries.iter().filter(|e| e.passed).count();
+    let passed = entries.iter().filter(|e| e.case_result.verdict == "pass").count();
     let total = entries.len();
     let failed = total - passed;
 

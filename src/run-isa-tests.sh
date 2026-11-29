@@ -95,6 +95,7 @@ process_results() {
       FAILED_JSON=$(jq '.failed' "$RESULTS_FILE")
       PROVE_FAILED_JSON=$(jq '.prove_failed' "$RESULTS_FILE")
       VERIFY_FAILED_JSON=$(jq '.verify_failed' "$RESULTS_FILE")
+      CASE_RESULTS_JSON=$(jq '.case_results // null' "$RESULTS_FILE")
       PROVE_NOT_TESTED_JSON=$(jq '.prove_not_tested // []' "$RESULTS_FILE")
     else
       PASSED_JSON="[]"
@@ -102,6 +103,7 @@ process_results() {
       PROVE_FAILED_JSON="[]"
       VERIFY_FAILED_JSON="[]"
       PROVE_NOT_TESTED_JSON="[]"
+      CASE_RESULTS_JSON=null
     fi
 
     # Check if proving was attempted (summary has "proved" field)
@@ -133,9 +135,10 @@ process_results() {
       --argjson prove_failed "$PROVE_FAILED_JSON" \
       --argjson verify_failed "$VERIFY_FAILED_JSON" \
       --argjson prove_not_tested "$PROVE_NOT_TESTED_JSON" \
+      --argjson case_results "$CASE_RESULTS_JSON" \
       --argjson has_proving "$HAS_PROVING" \
       --arg notes "$NOTES" \
-      '{date: $date, commit: $commit, monitor_commit: $monitor_commit, act4_commit: $act4_commit, act4_version: $act4_version, isa: $isa, total: $total, passed: $passed, failed: $failed, prove_failed: $prove_failed, verify_failed: $verify_failed, prove_not_tested: $prove_not_tested, has_proving: $has_proving} | if $notes != "" then . + {notes: $notes} else . end')
+      '{date: $date, commit: $commit, monitor_commit: $monitor_commit, act4_commit: $act4_commit, act4_version: $act4_version, isa: $isa, total: $total, passed: $passed, failed: $failed, prove_failed: $prove_failed, verify_failed: $verify_failed, prove_not_tested: $prove_not_tested, case_results: $case_results, has_proving: $has_proving} | if $notes != "" then . + {notes: $notes} else . end')
 
     if [ "$BACKEND_KIND" = "ere" ]; then
       RUN_ENTRY=$(jq -c --slurpfile ere "${RESULTS_DIR}/ere-act4-${FILE_LABEL}.json" \

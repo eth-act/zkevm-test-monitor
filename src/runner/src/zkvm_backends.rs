@@ -283,6 +283,20 @@ pub struct RunResult {
 }
 
 impl RunResult {
+    pub fn has_host_error(&self) -> bool {
+        self.termination == Termination::HostError
+            || self.prove_status.as_deref() == Some("infrastructure_error")
+            || self.verify_status.as_deref() == Some("infrastructure_error")
+    }
+
+    pub fn scored_pass(&self) -> bool {
+        self.passed && !self.has_host_error()
+            && self.prove_status.as_deref() != Some("failed")
+            && self.verify_status.as_deref() != Some("failed")
+            && (self.verify_status.as_deref() != Some("rejected")
+                || matches!(self.termination, Termination::Failure { .. }))
+    }
+
     /// The result of an execution without proving.
     pub fn executed(
         start: Instant,

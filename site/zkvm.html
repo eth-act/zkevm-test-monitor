@@ -123,6 +123,7 @@
         <div id="content" style="display: none;"></div>
     </div>
 
+    <script src="stage-counts.js"></script>
     <script>
     const params = new URLSearchParams(window.location.search);
     const name = params.get('name');
@@ -156,6 +157,8 @@
     // Execution passed = passed + prove_failed + verify_failed (all executed OK)
     function execPassedCount(run) {
         if (!run) return null;
+        const measured = measuredStage(run, "execution");
+        if (measured) return measured.passed;
         if (Array.isArray(run.passed)) {
             return run.passed.length + (run.prove_failed?.length || 0) + (run.verify_failed?.length || 0);
         }
@@ -167,17 +170,23 @@
     // if no proof of it verifies, which its own verdict already records. A static
     // verdict of the guest build (static_tests) does not run, so it is left out too.
     function countProveVerify(run) {
-        if (!run?.has_proving) return { prove: null, verify: null, total: null };
+        const prove = measuredStage(run, 'prove');
+        const verify = measuredStage(run, 'verify');
+        if (prove && verify) {
+            return { prove: prove.passed, verify: verify.passed, proveTotal: prove.total, verifyTotal: verify.total };
+        }
+        if (!run?.has_proving) return { prove: null, verify: null, proveTotal: null, verifyTotal: null };
         const skip = new Set([...(run.expected_failures || []), ...(run.static_tests || [])]);
         const count = list => (Array.isArray(list) ? list : []).filter(n => !skip.has(n)).length;
         const total = run.total - skip.size;
         const proved = total - count(run.failed) - count(run.prove_failed);
-        return { prove: proved, verify: proved - count(run.verify_failed), total };
+        return { prove: proved, verify: proved - count(run.verify_failed), proveTotal: total, verifyTotal: total };
     }
 
     // Fully passed = only tests with no failures at any stage
     function fullyPassedCount(run) {
         if (!run) return null;
+        if (run.case_results) return Object.values(run.case_results).filter(test => test.verdict === 'pass').length;
         return Array.isArray(run.passed) ? run.passed.length : run.passed;
     }
 
@@ -269,6 +278,20 @@
         return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    function measuredCasesHtml(run) {
+        const badge = state => {
+            const cls = state === 'passed' || state === 'pass' ? 'success'
+                : state === 'failed' || state === 'fail' || state === 'rejected' || state === 'infrastructure_error' ? 'fail' : 'skip';
+            return `<span class="badge badge-${cls}">${escapeHtml(state.replaceAll('_', ' '))}</span>`;
+        };
+        const rows = Object.entries(run.case_results).sort(([a], [b]) => a.localeCompare(b));
+        return '<table><thead><tr><th>Test</th><th>Execute</th><th>Prove</th><th>Verify</th><th>Verdict</th><th>Detail</th></tr></thead><tbody>' +
+            rows.map(([id, result]) => `<tr><td><strong>${escapeHtml(id)}</strong></td>` +
+                [result.execution, result.prove, result.verify, result.verdict].map(state => `<td>${badge(state)}</td>`).join('') +
+                `<td><code>${escapeHtml(result.reason || '')}</code></td></tr>`).join('') +
+            '</tbody></table>';
+    }
+
     // Per-group sections for an eth-act standards test run: failures with the
     // stage that failed and its detail, then passes. A test passes when every
     // stage of the run passed.
@@ -346,7 +369,8 @@
                 const notes = [...new Set(g.runs.map(r => r.notes).filter(Boolean))].join(' ');
                 const suiteRows = g.runs.sort((a, b) => a.suite.localeCompare(b.suite)).map(r => {
                     const p = execPassedCount(r);
-                    const cls = p === r.total ? 'pass' : 'fail';
+                    const execTotal = executionTotal(r);
+                    const cls = p === execTotal ? 'pass' : 'fail';
                     const hasData = p != null;
                     const runUrl = `zkvm.html?name=${name}&suite=${r.suite}&run=${r.runIdx}`;
                     const suiteName = { 'act4-full': 'Full ISA', 'act4-standard': 'Standard ISA', 'eth-act-standards': 'ETH-ACT' }[r.suite] || r.suite;
@@ -356,8 +380,8 @@
                     if ((r.suite === 'act4-standard' || r.suite === 'eth-act-standards') && hasData) {
                         if (r.has_proving) {
                             const pv = countProveVerify(r);
-                            proveCell = `<td class="${pv.prove === pv.total ? 'pass' : 'fail'}">${pv.prove}/${pv.total}</td>`;
-                            verifyCell = `<td class="${pv.verify === pv.total ? 'pass' : 'fail'}">${pv.verify}/${pv.total}</td>`;
+                            if (pv.prove != null) proveCell = `<td class="${pv.prove === pv.proveTotal ? 'pass' : 'fail'}">${pv.prove}/${pv.proveTotal}</td>`;
+                            if (pv.verify != null) verifyCell = `<td class="${pv.verify === pv.verifyTotal ? 'pass' : 'fail'}">${pv.verify}/${pv.verifyTotal}</td>`;
                         } else {
                             proveCell = '<td class="none">&mdash;</td>';
                             verifyCell = '<td class="none">&mdash;</td>';
@@ -369,7 +393,7 @@
 
                     return `<tr class="${hasData ? 'clickable-row' : ''}" data-group="${gi}" ${hasData ? `onclick="location.href='${runUrl}'"` : ''}>
                         <td>${suiteName}</td>
-                        <td class="${cls}">${p}/${r.total}</td>
+                        <td class="${cls}">${p == null ? '&mdash;' : `${p}/${execTotal}`}</td>
                         ${proveCell}
                         ${verifyCell}
                         <td>${hasData ? '<a href="' + runUrl + '" onclick="event.stopPropagation()">View</a>' : '<span class="none">no data</span>'}</td>
@@ -492,11 +516,15 @@
             const passed = Array.isArray(run.passed) ? run.passed : [];
             const totalFailures = failed.length + proveFailed.length + verifyFailed.length;
 
-            if (run.groups) {
+            if (run.case_results) {
+                html += measuredCasesHtml(run);
+            } else if (run.groups) {
+                html += '<p class="run-note">Coverage as recorded by the legacy results schema.</p>';
                 html += standardsGroupsHtml(run);
             } else if (ep == null) {
                 html += '<p class="none" style="margin-top: 20px;">No per-test data available for this run.</p>';
             } else {
+                html += '<p class="run-note">Coverage as recorded by the legacy results schema.</p>';
                 // Failures section — unified table with execute/prove/verify columns
                 if (totalFailures > 0) {
                     const showProveVerify = hasProveVerify || run.has_proving;

@@ -8,8 +8,7 @@
 //! next test starts a new container. Tests run one at a time, because the
 //! container name and port are fixed per zkVM.
 //!
-//! A zkVM error from `setup` means that the zkVM rejected the ELF; the server
-//! keeps its last ELF. A server that starts with an ELF that its zkVM rejects
+//! A diagnosed loader rejection keeps the previous ELF in the server. A server that starts with an ELF that its zkVM rejects
 //! exits, so for the eth-act standards tests a new server starts with
 //! `BOOT_ELF` and `setup` then switches it to the test's ELF.
 
@@ -82,6 +81,10 @@ struct TestDetail {
     prove_secs: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     verify_secs: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    prove_diagnostic: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    verify_diagnostic: Option<String>,
 }
 
 /// A test that ran but reported a failure; the server stays usable.
@@ -205,6 +208,8 @@ impl EreBackend {
             execute_secs: None,
             prove_secs: None,
             verify_secs: None,
+            prove_diagnostic: None,
+            verify_diagnostic: None,
         };
 
         let mut result = RunResult {
@@ -228,6 +233,7 @@ impl EreBackend {
             let step = match stage {
                 "prove_failed" => "prove",
                 "verify_failed" => "verify",
+                "setup_failed" => "setup",
                 _ => "execute",
             };
             result.detail = Some(format!("{step}: {err:#}"));
@@ -250,7 +256,7 @@ impl EreBackend {
     ) -> Result<(), (&'static str, anyhow::Error)> {
         let elf = std::fs::read(elf_path)
             .with_context(|| format!("failed to read {}", elf_path.display()))
-            .map_err(|err| ("failed", err))?;
+            .map_err(|err| ("setup_failed", err))?;
 
         // Setup: switch the running server to this ELF, or start one first.
         let started = Instant::now();
@@ -262,7 +268,7 @@ impl EreBackend {
             Ok(()) => Ok(zkvm),
             Err(err) => {
                 // After a rejection, the server keeps its last ELF.
-                result.termination = setup_termination(&err);
+                result.termination = setup_termination(self.kind, &err);
                 if result.termination == Termination::Rejected {
                     *server = Some(zkvm);
                 }
@@ -270,7 +276,7 @@ impl EreBackend {
             }
         });
         detail.setup_secs = started.elapsed().as_secs_f64();
-        let zkvm = setup.map_err(|err| ("failed", err.context("setup")))?;
+        let zkvm = setup.map_err(|err| ("setup_failed", err))?;
 
         let input = Input::new().with_stdin(vectors.input.clone().unwrap_or_default());
         let expected_failure = matches!(vectors.outcome, io_and_expected_failures::Outcome::Fail { .. });
@@ -280,12 +286,12 @@ impl EreBackend {
             let started = Instant::now();
             let executed = zkvm.execute(&input);
             detail.execute_secs = Some(started.elapsed().as_secs_f64());
-            result.termination = execution_termination(&executed);
+            result.termination = execution_termination(self.kind, &executed);
             // Prove a test that expects an abnormal termination whatever its execution
             // gave, unless that was a host error: no proof of a failed execution may
             // verify as a successful one (runner::apply_outcome).
             if prove_expected_failure && mode != Mode::Execute && result.termination != Termination::HostError {
-                prove_failure(&zkvm, &input, mode, detail, result)?;
+                prove_failure(self.kind, &zkvm, &input, mode, detail, result)?;
             }
             let (public_values, _) = executed.map_err(|err| ("failed", err))?;
             self.verdict(&public_values, vectors).map_err(|err| ("failed", err))?;
@@ -301,7 +307,11 @@ impl EreBackend {
             detail.prove_secs = Some(secs.as_secs_f64());
             result.prove_duration = Some(secs);
             result.prove_status = Some("failed".to_string());
-            let (public_values, proof, _) = proved.map_err(|err| ("prove_failed", err))?;
+            let (public_values, proof, _) = proved.map_err(|err| {
+                detail.prove_diagnostic = Some(format!("{err:#}"));
+                result.prove_status = Some(if is_proof_refusal(self.kind, &err) { "failed" } else { "infrastructure_error" }.into());
+                ("prove_failed", err)
+            })?;
             self.verdict(&public_values, vectors)
                 .map_err(|err| ("prove_failed", err.context("proof public values")))?;
             result.prove_status = Some("success".to_string());
@@ -314,7 +324,11 @@ impl EreBackend {
             let verified = zkvm.verify(&proof);
             detail.verify_secs = Some(started.elapsed().as_secs_f64());
             result.verify_status = Some("failed".to_string());
-            let public_values = verified.map_err(|err| ("verify_failed", err))?;
+            let public_values = verified.map_err(|err| {
+                detail.verify_diagnostic = Some(format!("{err:#}"));
+                result.verify_status = Some(if is_verifier_rejection(self.kind, &err) { "rejected" } else { "infrastructure_error" }.into());
+                ("verify_failed", err)
+            })?;
             self.verdict(&public_values, vectors)
                 .map_err(|err| ("verify_failed", err.context("verified public values")))?;
             result.verify_status = Some("success".to_string());
@@ -332,7 +346,7 @@ impl EreBackend {
             Ok(()) => true,
             Err(("failed", err)) => {
                 err.downcast_ref::<Verdict>().is_some()
-                    || matches!(err.downcast_ref::<EreError>(), Some(EreError::zkVM(_)))
+                    || matches!(result.termination, Termination::Failure { .. })
             }
             Err(_) => false,
         };
@@ -405,41 +419,71 @@ impl EreBackend {
     }
 }
 
-/// How the guest terminated, from ere's execution result. Until execution
-/// returns, the result stays a host error: an unreadable ELF, a failed setup or
-/// a Docker or transport error never counts as a guest termination.
-/// - The `FAIL` marker in public output 0, or a zkVM error (for example a guest
-///   that exits non-zero), is an abnormal termination without a code.
-/// - Other public values are a successful termination; the verdict still needs
-///   `PASS` (`EreBackend::verdict`).
-/// - Any other error is a host error.
-fn execution_termination<T>(executed: &anyhow::Result<(PublicValues, T)>) -> Termination {
-    match executed {
-        Ok((public_values, _)) if public_values.starts_with(b"FAIL") => Termination::Failure { code: None },
-        Ok(_) => Termination::Success,
-        Err(err) if matches!(err.downcast_ref::<EreError>(), Some(EreError::zkVM(_))) => {
-            Termination::Failure { code: None }
-        }
-        Err(_) => Termination::HostError,
+// These formats come from the SDK adapters in ere v0.20.2 (4d213211) and the
+// corresponding recorded server diagnostics. The RPC error variant by itself
+// provides no evidence that a guest ran.
+fn vm_message(err: &anyhow::Error) -> Option<&str> {
+    match err.downcast_ref::<EreError>() {
+        Some(EreError::zkVM(message)) => Some(message),
+        _ => None,
     }
 }
 
-/// Proves a test that expects an abnormal termination, and in `Mode::Full`
-/// verifies the proof. A zkVM error from `prove` means that the prover gave no
-/// proof (`refused`), and one from `verify` that the verifier rejected the proof
-/// (`rejected`). Any other error (a timeout, or a Docker or transport error) is
-/// a host error, and the server is dropped (`prove_failed`, `verify_failed`).
-///
-/// A proof that verifies counts as a proof of a successful execution
-/// (`Proof::verified`):
-/// - SP1: ere's prover refuses a proof whose exit code is not 0 (`SP1Sdk::prove`
-///   in ere-prover-sp1). ere's verifier does not check the exit code, so only a
-///   proof of a successful execution gets to it.
-/// - OpenVM: ere's verifier (`verify_vm_stark_proof_decoded`) requires exit
-///   code 0 (Type 1).
-/// - ZisK: the proof has no exit status (ZisK >= 1.2 ignores `a0` at the exit
-///   ecall), so a proof that verifies claims a complete execution.
+fn nonzero_code(message: &str) -> Option<i32> {
+    let code = message.parse::<i32>().ok()
+        .or_else(|| message.parse::<u32>().ok().map(|code| code as i32))?;
+    (code != 0).then_some(code)
+}
+
+fn pico_abnormal(message: &str, prefix: &str) -> Option<i32> {
+    let message = message.strip_prefix(prefix)?.strip_suffix(')')?;
+    nonzero_code(message.rsplit_once(" (exit code ")?.1)
+}
+
+fn guest_execution_code(kind: zkVMKind, err: &anyhow::Error) -> Option<i32> {
+    let message = vm_message(err)?;
+    match kind {
+        zkVMKind::SP1 => nonzero_code(message.strip_prefix("SP1 execution completed with non-success exit code: ")?),
+        zkVMKind::OpenVM => nonzero_code(message.strip_prefix("OpenVM execution failed: VM error: execution error: program exit code ")?),
+        zkVMKind::Pico => pico_abnormal(message, "Pico execution failed: abnormal termination: "),
+        _ => None,
+    }
+}
+
+fn execution_termination<T>(kind: zkVMKind, executed: &anyhow::Result<(PublicValues, T)>) -> Termination {
+    match executed {
+        Ok(_) => Termination::Success,
+        Err(err) => match guest_execution_code(kind, err) {
+            Some(code) => Termination::Failure { code: Some(code) },
+            None => Termination::HostError,
+        },
+    }
+}
+
+fn is_proof_refusal(kind: zkVMKind, err: &anyhow::Error) -> bool {
+    match (kind, vm_message(err)) {
+        (zkVMKind::SP1, Some(message)) =>
+            message.strip_prefix("SP1 execution completed with non-success exit code: ")
+                .and_then(nonzero_code).is_some(),
+        (zkVMKind::Pico, Some(message)) =>
+            pico_abnormal(message, "Pico proving failed: abnormal termination: ").is_some(),
+        _ => false,
+    }
+}
+
+fn is_verifier_rejection(kind: zkVMKind, err: &anyhow::Error) -> bool {
+    match (kind, vm_message(err)) {
+        (zkVMKind::SP1, Some(message)) =>
+            message.strip_prefix("Execution failed with exit code: ").and_then(nonzero_code).is_some(),
+        _ => false,
+    }
+}
+
+/// Exercise the proof path of an expected execution failure. A diagnosis of
+/// honest-prover refusal leaves the proof obligation untested. An explicit
+/// verifier rejection is a separate observation.
 fn prove_failure(
+    kind: zkVMKind,
     zkvm: &DockerizedzkVM,
     input: &Input,
     mode: Mode,
@@ -453,14 +497,15 @@ fn prove_failure(
     result.prove_duration = Some(secs);
     let proof = match proved {
         Ok((_, proof, _)) => proof,
-        Err(err) if is_zkvm_error(&err) => {
+        Err(err) if is_proof_refusal(kind, &err) => {
+            detail.prove_diagnostic = Some(format!("{err:#}"));
             eprintln!("    {}: prove refused: {err:#}", detail.name);
             result.prove_status = Some("refused".to_string());
             return Ok(());
         }
         Err(err) => {
-            result.prove_status = Some("failed".to_string());
-            result.termination = Termination::HostError;
+            detail.prove_diagnostic = Some(format!("{err:#}"));
+            result.prove_status = Some("infrastructure_error".to_string());
             return Err(("prove_failed", err));
         }
     };
@@ -475,13 +520,14 @@ fn prove_failure(
     detail.verify_secs = Some(started.elapsed().as_secs_f64());
     let status = match verified {
         Ok(_) => "success",
-        Err(err) if is_zkvm_error(&err) => {
+        Err(err) if is_verifier_rejection(kind, &err) => {
+            detail.verify_diagnostic = Some(format!("{err:#}"));
             eprintln!("    {}: verify rejected: {err:#}", detail.name);
             "rejected"
         }
         Err(err) => {
-            result.verify_status = Some("failed".to_string());
-            result.termination = Termination::HostError;
+            detail.verify_diagnostic = Some(format!("{err:#}"));
+            result.verify_status = Some("infrastructure_error".to_string());
             return Err(("verify_failed", err));
         }
     };
@@ -489,16 +535,14 @@ fn prove_failure(
     Ok(())
 }
 
-/// Whether `err` comes from the zkVM, not from Docker or the transport.
-fn is_zkvm_error(err: &anyhow::Error) -> bool {
-    matches!(err.downcast_ref::<EreError>(), Some(EreError::zkVM(_)))
-}
-
-/// How a failed `setup` ends the test: a zkVM error means that the zkVM
-/// rejected the ELF (its loader did not accept it). Any other error, such as
-/// a Docker or transport error, is a host error.
-fn setup_termination(err: &anyhow::Error) -> Termination {
-    if is_zkvm_error(err) { Termination::Rejected } else { Termination::HostError }
+/// Only known loader diagnostics classify a setup error as a guest rejection.
+fn setup_termination(kind: zkVMKind, err: &anyhow::Error) -> Termination {
+    match (kind, vm_message(err)) {
+        (zkVMKind::SP1, Some(message))
+            if message.starts_with("Failed to setup ELF: failed to disassemble program: invalid entrypoint, entry: ") =>
+                Termination::Rejected,
+        _ => Termination::HostError,
+    }
 }
 
 /// Sets `key` to `value` unless the user set it already.
@@ -552,33 +596,47 @@ mod tests {
 
     #[test]
     fn classifies_the_execution() {
-        let failure = Termination::Failure { code: None };
-        assert_eq!(execution_termination(&executed(Ok(b"PASS"))), Termination::Success);
-        assert_eq!(execution_termination(&executed(Ok(b"\0\0\0\0"))), Termination::Success);
-        assert_eq!(execution_termination(&executed(Ok(b"FAIL"))), failure);
-        let guest = anyhow::Error::from(EreError::zkVM("guest exited with code 1".to_owned()));
-        assert_eq!(execution_termination(&executed(Err(guest))), failure);
+        let kind = zkVMKind::SP1;
+        assert_eq!(execution_termination(kind, &executed(Ok(b"PASS"))), Termination::Success);
+        assert_eq!(execution_termination(kind, &executed(Ok(b"FAIL"))), Termination::Success);
+        let guest = EreError::zkVM("SP1 execution completed with non-success exit code: 1".into()).into();
+        assert_eq!(execution_termination(kind, &executed(Err(guest))), Termination::Failure { code: Some(1) });
+        let linker = EreError::zkVM("Failed to link translated emulator: linker exited with code 1".into()).into();
+        assert_eq!(execution_termination(zkVMKind::Zisk, &executed(Err(linker))), Termination::HostError);
         let transport = anyhow!("RPC to zkVM server error");
-        assert_eq!(execution_termination(&executed(Err(transport))), Termination::HostError);
+        assert_eq!(execution_termination(kind, &executed(Err(transport))), Termination::HostError);
     }
 
-    /// Only a zkVM error from `prove` or `verify` refuses or rejects the proof
-    /// of an expected failure (`prove_failure`); a timeout or a transport error
-    /// does not.
     #[test]
-    fn only_a_zkvm_error_refuses_or_rejects() {
-        assert!(is_zkvm_error(&EreError::zkVM("execution failed with exit code 1".to_owned()).into()));
-        assert!(!is_zkvm_error(&EreError::Timeout { timeout: PROVE }.into()));
-        assert!(!is_zkvm_error(&anyhow!("RPC to zkVM server error")));
+    fn requires_stage_specific_proof_evidence() {
+        let kind = zkVMKind::SP1;
+        let guest = EreError::zkVM("SP1 execution completed with non-success exit code: 7".into()).into();
+        assert!(is_proof_refusal(kind, &guest));
+        assert!(!is_verifier_rejection(kind, &guest));
+        let rejected = EreError::zkVM("Execution failed with exit code: 7".into()).into();
+        assert!(is_verifier_rejection(kind, &rejected));
+        assert!(!is_proof_refusal(kind, &rejected));
+        for err in [
+            EreError::zkVM("SP1 SDK proving failed: CudaClientError: The server returned an internal error".into()).into(),
+            EreError::zkVM("Prove failed: Error generating proof: Setup error: ASM backend operation failed".into()).into(),
+            EreError::Timeout { timeout: PROVE }.into(),
+            anyhow!("RPC to zkVM server error"),
+        ] {
+            assert!(!is_proof_refusal(kind, &err));
+            assert!(!is_verifier_rejection(kind, &err));
+        }
     }
 
     #[test]
     fn classifies_a_failed_setup() {
-        let loader = anyhow::Error::from(EreError::zkVM("failed to disassemble program: must be executable".to_owned()));
-        assert_eq!(setup_termination(&loader), Termination::Rejected);
-        let timeout = anyhow::Error::from(EreError::Timeout { timeout: Duration::from_secs(1) });
-        assert_eq!(setup_termination(&timeout), Termination::HostError);
-        assert_eq!(setup_termination(&anyhow!("docker: no such image")), Termination::HostError);
+        let kind = zkVMKind::SP1;
+        let loader = EreError::zkVM("Failed to setup ELF: failed to disassemble program: invalid entrypoint, entry: 42".into()).into();
+        assert_eq!(setup_termination(kind, &loader), Termination::Rejected);
+        let panic = EreError::zkVM("setup panicked".into()).into();
+        assert_eq!(setup_termination(kind, &panic), Termination::HostError);
+        let timeout = EreError::Timeout { timeout: Duration::from_secs(1) }.into();
+        assert_eq!(setup_termination(kind, &timeout), Termination::HostError);
+        assert_eq!(setup_termination(kind, &anyhow!("docker: no such image")), Termination::HostError);
     }
 
     fn backend(kind: &str, standards: bool) -> EreBackend {

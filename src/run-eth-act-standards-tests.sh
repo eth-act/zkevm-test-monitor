@@ -378,9 +378,6 @@ rm -f "$RESULTS_FILE" "$RESULTS_DIR/summary-eth-act-standards.json" \
 RUNNER_STATUS=0
 # TESTS: the runner runs only the tests it selects (see the header).
 if [ -n "${TESTS:-}" ]; then RUNNER_ARGS+=(--select "$TESTS"); fi
-# The runtime guests link with the zkVM's linker script unchanged. A zkVM that
-# does not load such an ELF reports a host error, which fails only that test.
-RUNNER_ARGS+=(--host-error-fails-test runtime,runtime-lld)
 # shellcheck disable=SC2086
 "$RUNNER" \
   "${RUNNER_ARGS[@]}" \
@@ -447,7 +444,7 @@ RUN_ENTRY=$(jq -n \
      monitor_commit: $monitor_commit, standards_commit: $standards_commit, isa: $isa,
      mode: $mode, total: $r.total, passed: $r.passed, failed: $r.failed,
      prove_failed: $r.prove_failed, verify_failed: $r.verify_failed,
-     prove_not_tested: ($r.prove_not_tested // []),
+     prove_not_tested: ($r.prove_not_tested // []), case_results: $r.case_results,
      expected_failures: $expected_failures, static_tests: $static_tests,
      has_proving: ($mode != "execute"),
      groups: $r.groups, details: $r.details
