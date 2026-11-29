@@ -321,7 +321,9 @@ EOF
     esac
     printf '%s\t%s\t%s\t%s\n' "$name" "$expected" "$reference" "$verdict" >> "$OUT/elf/reference-validation.tsv"
     if [ "$reference" != "$expected" ]; then
-      note=$(awk -v name="$name" '$1 == name && $2 ~ /^https:\/\/github.com\// { print }' "$HERE/reference-known-differences.txt")
+      note=$(awk -F '\t' -v name="$name" -v answer="$verdict" \
+        '$1 == name && $2 ~ /^https:\/\/github.com\// && $3 == answer { print }' \
+        "$HERE/reference-known-differences.txt")
       if [ -n "$note" ]; then
         echo "note: $name: expected $expected, reference $reference; $note"
       else
