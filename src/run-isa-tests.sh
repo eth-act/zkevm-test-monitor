@@ -658,7 +658,7 @@ run_reference_pipeline() {
     echo "  Error: out/bin/zkvm-run not found; run ./run eth-act-standards-tests reference first"
     return 1
   fi
-  generate_act4_elfs "$ZKVM" "$ELF_DIR" || return 1
+  generate_act4_elfs "$ZKVM" "$ELF_DIR" || return $?
   local RUNNER="src/runner/target/release/runner"
   cargo build --release --quiet --manifest-path src/runner/Cargo.toml || { echo "  Failed to build runner"; return 1; }
   mkdir -p "$OUT_DIR"

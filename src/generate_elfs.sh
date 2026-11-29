@@ -105,6 +105,14 @@ generate_act4_elfs() {
       echo "  Failed to generate the misaligned test ELFs for $ZKVM — check $LOG_FILE"
       return 3
     }
+    # The root entrypoints create output directories in the bind mount. Make
+    # the fresh staging tree movable by the caller before publishing it.
+    docker run --rm --network none --user 0:0 --entrypoint chown \
+      -v "$BUILD_DIR:/elfs" "${ZKVM}:latest" -R "$(id -u):$(id -g)" /elfs \
+      >> "$LOG_FILE" 2>&1 || {
+      echo "  Failed to set ACT4 ELF ownership for $ZKVM — check $LOG_FILE" >&2
+      return 3
+    }
     if ! act4_inventory "$BUILD_DIR" > "$BUILD_DIR/act4-inventory.sha256"; then
       echo "  The ACT4 build produced an empty suite. See $LOG_FILE" >&2
       return 3
