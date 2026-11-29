@@ -548,6 +548,13 @@ fn setup_termination(kind: zkVMKind, err: &anyhow::Error) -> Termination {
                 && message.strip_prefix("Initialize prover failed: invalid ELF: ")
                     .is_some_and(|reason| !reason.is_empty()) =>
                 Termination::Rejected,
+        // The pinned OpenVM adapter wraps only Elf::decode in DecodeElf,
+        // before transpiling or changing any of the prover's state.
+        (zkVMKind::OpenVM, Some(message))
+            if DOCKER_IMAGE_TAG == "4d21321" && kind.sdk_version() == "v2.1.0-preview"
+                && message.strip_prefix("Decode elf failed: ")
+                    .is_some_and(|reason| !reason.is_empty()) =>
+                Termination::Rejected,
         _ => Termination::HostError,
     }
 }
@@ -651,6 +658,17 @@ mod tests {
             let err = EreError::zkVM(message.into()).into();
             assert_eq!(setup_termination(kind, &err), Termination::HostError);
         }
+    }
+
+    #[test]
+    fn openvm_decoder_rejection_is_distinct_from_transpilation_error() {
+        let kind = zkVMKind::OpenVM;
+        let loader = EreError::zkVM("Decode elf failed: Not a 64-bit ELF".into()).into();
+        assert_eq!(setup_termination(kind, &loader), Termination::Rejected);
+        assert_eq!(setup_termination(zkVMKind::Pico, &loader), Termination::HostError);
+        assert_eq!(execution_termination(kind, &executed(Err(loader))), Termination::HostError);
+        let transpiler = EreError::zkVM("Transpile failed: unsupported instruction".into()).into();
+        assert_eq!(setup_termination(kind, &transpiler), Termination::HostError);
     }
 
     #[test]
