@@ -1,0 +1,698 @@
+{
+  "zkvm": "reference",
+  "suite": "eth-act-standards",
+  "total": 85,
+  "passed": [
+    "accept-extra-phdr",
+    "accept-no-shdrs",
+    "accept-paddr",
+    "accept-shdrs-altered",
+    "accept-tail-1",
+    "accept-tail-2",
+    "accept-tail-3",
+    "accept-tail-4",
+    "accept-tail-5",
+    "accept-tail-6",
+    "accept-tail-7",
+    "elf-exec-data",
+    "elf-exec-written",
+    "elf-image",
+    "elf-tail",
+    "elf-text-data",
+    "elf-text-patch",
+    "elf-text-read",
+    "reject-class32",
+    "reject-entry-misaligned",
+    "reject-entry-not-exec",
+    "reject-entry-outside",
+    "reject-exec-perm",
+    "reject-machine",
+    "reject-magic",
+    "reject-msb",
+    "reject-overlap",
+    "reject-type",
+    "reject-vaddr-misaligned",
+    "reject-vaddr-outside",
+    "reject-wx",
+    "guard-null-lb-0",
+    "guard-null-lb-fff",
+    "guard-null-sb-0",
+    "guard-null-sb-fff",
+    "guard-stack-bottom",
+    "guard-stack-lb-1",
+    "guard-stack-lb-4096",
+    "guard-stack-sb-1",
+    "guard-stack-sb-4096",
+    "io-echo",
+    "io-read-after-write",
+    "io-read-empty",
+    "io-read-idempotent",
+    "io-read-large",
+    "io-read-no-side-effects",
+    "io-read-one-byte",
+    "io-read-unaligned-length",
+    "io-write-1024-bytes",
+    "io-write-257-bytes",
+    "io-write-257-bytes-in-pieces",
+    "io-write-buffer-reuse",
+    "io-write-byte-at-a-time",
+    "io-write-nothing",
+    "io-write-null-zero-length",
+    "io-write-split",
+    "io-write-static-data",
+    "io-write-trailing-zeros",
+    "io-write-zero-length",
+    "layout-heap-ends",
+    "layout-stack-ends",
+    "lib-archive",
+    "lib-entry",
+    "lib-entry-lld",
+    "lib-heap-symbols",
+    "lib-heap-symbols-lld",
+    "lib-linker-script",
+    "lib-script-phdrs",
+    "lib-segments",
+    "lib-segments-lld",
+    "static-validate",
+    "rt-bss-zero",
+    "rt-c-runtime",
+    "rt-cxx-static",
+    "rt-heap-symbols",
+    "rt-bss-zero-lld",
+    "rt-c-runtime-lld",
+    "rt-cxx-static-lld",
+    "rt-heap-symbols-lld",
+    "illegal-ones",
+    "illegal-unimp",
+    "illegal-zeros",
+    "term-main-nonzero",
+    "term-trap"
+  ],
+  "failed": [],
+  "prove_failed": [],
+  "verify_failed": [],
+  "prove_not_tested": [],
+  "case_results": {
+    "elf/accept-extra-phdr": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/accept-no-shdrs": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/accept-paddr": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/accept-shdrs-altered": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/accept-tail-1": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/accept-tail-2": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/accept-tail-3": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/accept-tail-4": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/accept-tail-5": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/accept-tail-6": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/accept-tail-7": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/elf-exec-data": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/elf-exec-written": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/elf-image": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/elf-tail": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/elf-text-data": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/elf-text-patch": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/elf-text-read": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/reject-class32": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/reject-entry-misaligned": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/reject-entry-not-exec": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/reject-entry-outside": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/reject-exec-perm": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/reject-machine": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/reject-magic": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/reject-msb": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/reject-overlap": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/reject-type": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/reject-vaddr-misaligned": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/reject-vaddr-outside": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "elf/reject-wx": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "guard/guard-null-lb-0": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "guard/guard-null-lb-fff": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "guard/guard-null-sb-0": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "guard/guard-null-sb-fff": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "guard/guard-stack-bottom": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "guard/guard-stack-lb-1": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "guard/guard-stack-lb-4096": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "guard/guard-stack-sb-1": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "guard/guard-stack-sb-4096": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-echo": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-read-after-write": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-read-empty": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-read-idempotent": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-read-large": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-read-no-side-effects": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-read-one-byte": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-read-unaligned-length": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-write-1024-bytes": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-write-257-bytes": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-write-257-bytes-in-pieces": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-write-buffer-reuse": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-write-byte-at-a-time": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-write-nothing": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-write-null-zero-length": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-write-split": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-write-static-data": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-write-trailing-zeros": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-write-zero-length": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "layout/layout-heap-ends": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "layout/layout-stack-ends": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "library/lib-archive": {
+      "execution": "not_applicable",
+      "prove": "not_applicable",
+      "verify": "not_applicable",
+      "verdict": "pass"
+    },
+    "library/lib-entry": {
+      "execution": "not_applicable",
+      "prove": "not_applicable",
+      "verify": "not_applicable",
+      "verdict": "pass"
+    },
+    "library/lib-entry-lld": {
+      "execution": "not_applicable",
+      "prove": "not_applicable",
+      "verify": "not_applicable",
+      "verdict": "pass"
+    },
+    "library/lib-heap-symbols": {
+      "execution": "not_applicable",
+      "prove": "not_applicable",
+      "verify": "not_applicable",
+      "verdict": "pass"
+    },
+    "library/lib-heap-symbols-lld": {
+      "execution": "not_applicable",
+      "prove": "not_applicable",
+      "verify": "not_applicable",
+      "verdict": "pass"
+    },
+    "library/lib-linker-script": {
+      "execution": "not_applicable",
+      "prove": "not_applicable",
+      "verify": "not_applicable",
+      "verdict": "pass"
+    },
+    "library/lib-script-phdrs": {
+      "execution": "not_applicable",
+      "prove": "not_applicable",
+      "verify": "not_applicable",
+      "verdict": "pass"
+    },
+    "library/lib-segments": {
+      "execution": "not_applicable",
+      "prove": "not_applicable",
+      "verify": "not_applicable",
+      "verdict": "pass"
+    },
+    "library/lib-segments-lld": {
+      "execution": "not_applicable",
+      "prove": "not_applicable",
+      "verify": "not_applicable",
+      "verdict": "pass"
+    },
+    "library/static-validate": {
+      "execution": "not_applicable",
+      "prove": "not_applicable",
+      "verify": "not_applicable",
+      "verdict": "pass"
+    },
+    "runtime-lld/rt-bss-zero-lld": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "runtime-lld/rt-c-runtime-lld": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "runtime-lld/rt-cxx-static-lld": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "runtime-lld/rt-heap-symbols-lld": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "runtime/rt-bss-zero": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "runtime/rt-c-runtime": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "runtime/rt-cxx-static": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "runtime/rt-heap-symbols": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "termination/illegal-ones": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "termination/illegal-unimp": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "termination/illegal-zeros": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "termination/term-abort": {
+      "execution": "not_applicable",
+      "prove": "not_applicable",
+      "verify": "not_applicable",
+      "verdict": "not_tested",
+      "reason": "The vendor archive provides no abort runtime entry point"
+    },
+    "termination/term-main-nonzero": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "termination/term-trap": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    }
+  },
+  "groups": {
+    "accept-extra-phdr": "elf",
+    "accept-no-shdrs": "elf",
+    "accept-paddr": "elf",
+    "accept-shdrs-altered": "elf",
+    "accept-tail-1": "elf",
+    "accept-tail-2": "elf",
+    "accept-tail-3": "elf",
+    "accept-tail-4": "elf",
+    "accept-tail-5": "elf",
+    "accept-tail-6": "elf",
+    "accept-tail-7": "elf",
+    "elf-exec-data": "elf",
+    "elf-exec-written": "elf",
+    "elf-image": "elf",
+    "elf-tail": "elf",
+    "elf-text-data": "elf",
+    "elf-text-patch": "elf",
+    "elf-text-read": "elf",
+    "guard-null-lb-0": "guard",
+    "guard-null-lb-fff": "guard",
+    "guard-null-sb-0": "guard",
+    "guard-null-sb-fff": "guard",
+    "guard-stack-bottom": "guard",
+    "guard-stack-lb-1": "guard",
+    "guard-stack-lb-4096": "guard",
+    "guard-stack-sb-1": "guard",
+    "guard-stack-sb-4096": "guard",
+    "illegal-ones": "termination",
+    "illegal-unimp": "termination",
+    "illegal-zeros": "termination",
+    "io-echo": "io",
+    "io-read-after-write": "io",
+    "io-read-empty": "io",
+    "io-read-idempotent": "io",
+    "io-read-large": "io",
+    "io-read-no-side-effects": "io",
+    "io-read-one-byte": "io",
+    "io-read-unaligned-length": "io",
+    "io-write-1024-bytes": "io",
+    "io-write-257-bytes": "io",
+    "io-write-257-bytes-in-pieces": "io",
+    "io-write-buffer-reuse": "io",
+    "io-write-byte-at-a-time": "io",
+    "io-write-nothing": "io",
+    "io-write-null-zero-length": "io",
+    "io-write-split": "io",
+    "io-write-static-data": "io",
+    "io-write-trailing-zeros": "io",
+    "io-write-zero-length": "io",
+    "layout-heap-ends": "layout",
+    "layout-stack-ends": "layout",
+    "lib-archive": "library",
+    "lib-entry": "library",
+    "lib-entry-lld": "library",
+    "lib-heap-symbols": "library",
+    "lib-heap-symbols-lld": "library",
+    "lib-linker-script": "library",
+    "lib-script-phdrs": "library",
+    "lib-segments": "library",
+    "lib-segments-lld": "library",
+    "reject-class32": "elf",
+    "reject-entry-misaligned": "elf",
+    "reject-entry-not-exec": "elf",
+    "reject-entry-outside": "elf",
+    "reject-exec-perm": "elf",
+    "reject-machine": "elf",
+    "reject-magic": "elf",
+    "reject-msb": "elf",
+    "reject-overlap": "elf",
+    "reject-type": "elf",
+    "reject-vaddr-misaligned": "elf",
+    "reject-vaddr-outside": "elf",
+    "reject-wx": "elf",
+    "rt-bss-zero": "runtime",
+    "rt-bss-zero-lld": "runtime-lld",
+    "rt-c-runtime": "runtime",
+    "rt-c-runtime-lld": "runtime-lld",
+    "rt-cxx-static": "runtime",
+    "rt-cxx-static-lld": "runtime-lld",
+    "rt-heap-symbols": "runtime",
+    "rt-heap-symbols-lld": "runtime-lld",
+    "static-validate": "library",
+    "term-abort": "termination",
+    "term-main-nonzero": "termination",
+    "term-trap": "termination"
+  },
+  "details": {
+    "term-abort": "The vendor archive provides no abort runtime entry point"
+  }
+}

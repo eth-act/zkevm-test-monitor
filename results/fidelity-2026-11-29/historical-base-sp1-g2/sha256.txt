@@ -1,0 +1,2 @@
+9e4cb97cfeac056e22349ed6d0bb290a27add32744160f3a321e89f8ac7d6bcf  details-act4-eth-act-standards.json
+b8b33d88ad458482419cd22b990dc3b140c2f1be9d8a2e790e0b81c46325c66b  config.json

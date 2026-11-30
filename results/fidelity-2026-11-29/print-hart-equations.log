@@ -1,0 +1,370 @@
+LeanRV64DExecutable.Functions.hartSupports.eq_1 : hartSupports extension.Ext_M = true
+LeanRV64DExecutable.Functions.hartSupports.eq_15 : hartSupports extension.Ext_Zicfilp = false
+LeanRV64DExecutable.Functions.hartSupports.eq_def (merge_var : extension) :
+  hartSupports merge_var =
+    match merge_var with
+    | extension.Ext_M => true
+    | extension.Ext_A => false
+    | extension.Ext_F => false
+    | extension.Ext_D => false && hartSupports extension.Ext_F
+    | extension.Ext_B => false
+    | extension.Ext_V => (8≥b7) && vector_support_ge vector_support_level vector_support.Full
+    | extension.Ext_S => false
+    | extension.Ext_U => false
+    | extension.Ext_H => false
+    | extension.Ext_Zibi => sys_enable_experimental_extensions () && false
+    | extension.Ext_Zic64b => false
+    | extension.Ext_Zicbom => false
+    | extension.Ext_Zicbop => false
+    | extension.Ext_Zicboz => false
+    | extension.Ext_Zicfilp => false
+    | extension.Ext_Zicfiss => false
+    | extension.Ext_Zicntr => false
+    | extension.Ext_Zicond => false
+    | extension.Ext_Zicsr => false
+    | extension.Ext_Zifencei => false
+    | extension.Ext_Zihintntl => false
+    | extension.Ext_Zihintpause => false
+    | extension.Ext_Zihpm => false
+    | extension.Ext_Zimop => false
+    | extension.Ext_Zmmul => false
+    | extension.Ext_Zaamo => false
+    | extension.Ext_Zabha => false
+    | extension.Ext_Zacas => false
+    | extension.Ext_Zalrsc => false
+    | extension.Ext_Zawrs => false
+    | extension.Ext_Za64rs => (plat_reservation_set_size_exp≤b6) && (false || false)
+    | extension.Ext_Za128rs => (plat_reservation_set_size_exp≤b7) && (false || false)
+    | extension.Ext_Zfa => false
+    | extension.Ext_Zfbfmin => false
+    | extension.Ext_Zfh => false
+    | extension.Ext_Zfhmin => false
+    | extension.Ext_Zfinx => false
+    | extension.Ext_Zdinx => false
+    | extension.Ext_Zca => false
+    | extension.Ext_Zcb => false
+    | extension.Ext_Zcd => false
+    | extension.Ext_Zcf => false && LeanRV64DExecutable.Functions.xlen == 32
+    | extension.Ext_Zcmop => false
+    | extension.Ext_C =>
+      hartSupports extension.Ext_Zca &&
+        ((hartSupports extension.Ext_Zcf ||
+            (LeanRV64DExecutable.Functions.not (hartSupports extension.Ext_F) ||
+              LeanRV64DExecutable.Functions.xlen != 32)) &&
+          (hartSupports extension.Ext_Zcd || LeanRV64DExecutable.Functions.not (hartSupports extension.Ext_D)))
+    | extension.Ext_Zba => false
+    | extension.Ext_Zbb => false
+    | extension.Ext_Zbc => false
+    | extension.Ext_Zbkb => false
+    | extension.Ext_Zbkc => false
+    | extension.Ext_Zbkx => false
+    | extension.Ext_Zbs => false
+    | extension.Ext_Ziccamoa => false
+    | extension.Ext_Ziccamoc => false
+    | extension.Ext_Ziccif => false
+    | extension.Ext_Zicclsm => true
+    | extension.Ext_Ziccrse => false
+    | extension.Ext_Zknd => false
+    | extension.Ext_Zkne => false
+    | extension.Ext_Zknh => false
+    | extension.Ext_Zkr => false
+    | extension.Ext_Zksed => false
+    | extension.Ext_Zksh => false
+    | extension.Ext_Zkt => false
+    | extension.Ext_Zhinx => false
+    | extension.Ext_Zhinxmin => false
+    | extension.Ext_Zvl32b => 8≥b5
+    | extension.Ext_Zvl64b => 8≥b6
+    | extension.Ext_Zvl128b => 8≥b7
+    | extension.Ext_Zvl256b => 8≥b8
+    | extension.Ext_Zvl512b => 8≥b9
+    | extension.Ext_Zvl1024b => 8≥b10
+    | extension.Ext_Zve32f => (6≥b5) && vector_support_ge vector_support_level vector_support.Float_single
+    | extension.Ext_Zve32x => (6≥b5) && vector_support_ge vector_support_level vector_support.Integer
+    | extension.Ext_Zve64d => (6≥b6) && vector_support_ge vector_support_level vector_support.Float_double
+    | extension.Ext_Zve64f => (6≥b6) && vector_support_ge vector_support_level vector_support.Float_single
+    | extension.Ext_Zve64x => (6≥b6) && vector_support_ge vector_support_level vector_support.Integer
+    | extension.Ext_Zvabd => sys_enable_experimental_extensions () && false
+    | extension.Ext_Zvfbfmin => false
+    | extension.Ext_Zvfbfwma => false
+    | extension.Ext_Zvfh => false
+    | extension.Ext_Zvfhmin => false
+    | extension.Ext_Zvbb => false
+    | extension.Ext_Zvbc => false
+    | extension.Ext_Zvkb => false
+    | extension.Ext_Zvkg => false
+    | extension.Ext_Zvkned => false
+    | extension.Ext_Zvknha => false
+    | extension.Ext_Zvknhb => false
+    | extension.Ext_Zvksed => false
+    | extension.Ext_Zvksh => false
+    | extension.Ext_Zvkt => false
+    | extension.Ext_Zvkn =>
+      hartSupports extension.Ext_Zvkned &&
+        (hartSupports extension.Ext_Zvknhb && (hartSupports extension.Ext_Zvkb && hartSupports extension.Ext_Zvkt))
+    | extension.Ext_Zvknc => hartSupports extension.Ext_Zvkn && hartSupports extension.Ext_Zvbc
+    | extension.Ext_Zvkng => hartSupports extension.Ext_Zvkn && hartSupports extension.Ext_Zvkg
+    | extension.Ext_Zvks =>
+      hartSupports extension.Ext_Zvksed &&
+        (hartSupports extension.Ext_Zvksh && (hartSupports extension.Ext_Zvkb && hartSupports extension.Ext_Zvkt))
+    | extension.Ext_Zvksc => hartSupports extension.Ext_Zvks && hartSupports extension.Ext_Zvbc
+    | extension.Ext_Zvksg => hartSupports extension.Ext_Zvks && hartSupports extension.Ext_Zvkg
+    | extension.Ext_Ssccptr => false
+    | extension.Ext_Sscofpmf => false
+    | extension.Ext_Sscounterenw => false
+    | extension.Ext_Ssnpm => false && LeanRV64DExecutable.Functions.xlen == 64
+    | extension.Ext_Ssstateen => false
+    | extension.Ext_Sstc => false
+    | extension.Ext_Sstvala => false
+    | extension.Ext_Sstvecd => hartSupports extension.Ext_S
+    | extension.Ext_Ssu64xl => hartSupports extension.Ext_S && LeanRV64DExecutable.Functions.xlen == 64
+    | extension.Ext_Svbare => false
+    | extension.Ext_Sv32 => false && LeanRV64DExecutable.Functions.xlen == 32
+    | extension.Ext_Sv39 => false && LeanRV64DExecutable.Functions.xlen == 64
+    | extension.Ext_Sv48 => false && LeanRV64DExecutable.Functions.xlen == 64
+    | extension.Ext_Sv57 => false && LeanRV64DExecutable.Functions.xlen == 64
+    | extension.Ext_Svade => false
+    | extension.Ext_Svadu => false
+    | extension.Ext_Svinval => false
+    | extension.Ext_Svnapot => false && LeanRV64DExecutable.Functions.xlen == 64
+    | extension.Ext_Svpbmt => false && LeanRV64DExecutable.Functions.xlen == 64
+    | extension.Ext_Svrsw60t59b => false
+    | extension.Ext_Svvptc => false
+    | extension.Ext_Smcntrpmf => false
+    | extension.Ext_Smmpm => false && LeanRV64DExecutable.Functions.xlen == 64
+    | extension.Ext_Smnpm => false && LeanRV64DExecutable.Functions.xlen == 64
+    | extension.Ext_Smstateen => false
+    | extension.Ext_Ssqosid => false
+    | extension.Ext_Sspm => hartSupports extension.Ext_Smnpm && hartSupports extension.Ext_S
+    | extension.Ext_Supm =>
+      hartSupports extension.Ext_U &&
+        if hartSupports extension.Ext_S = true then hartSupports extension.Ext_Ssnpm
+        else hartSupports extension.Ext_Smnpm
+WellFounded.Nat.fix_eq.{u, v} {α : Sort u} {motive : α → Sort v} (h : α → Nat)
+  (F : (x : α) → ((y : α) → InvImage (fun x1 x2 => x1 < x2) h y x → motive y) → motive x) (x : α) :
+  WellFounded.Nat.fix h F x = F x fun y x => WellFounded.Nat.fix h F y
+LeanRV64DExecutable.Functions.currentlyEnabled.eq_1 :
+  currentlyEnabled extension.Ext_Zic64b = pure (hartSupports extension.Ext_Zic64b)
+LeanRV64DExecutable.Functions.currentlyEnabled.eq_def (merge_var : extension) :
+  currentlyEnabled merge_var =
+    match merge_var with
+    | extension.Ext_Zic64b => pure (hartSupports extension.Ext_Zic64b)
+    | extension.Ext_Ziccif => pure (hartSupports extension.Ext_Ziccif)
+    | extension.Ext_Zicclsm => pure (hartSupports extension.Ext_Zicclsm)
+    | extension.Ext_Zkt => pure (hartSupports extension.Ext_Zkt)
+    | extension.Ext_Zvkt => pure (hartSupports extension.Ext_Zvkt)
+    | extension.Ext_Zvkn => pure (hartSupports extension.Ext_Zvkn)
+    | extension.Ext_Zvknc => pure (hartSupports extension.Ext_Zvknc)
+    | extension.Ext_Zvkng => pure (hartSupports extension.Ext_Zvkng)
+    | extension.Ext_Zvks => pure (hartSupports extension.Ext_Zvks)
+    | extension.Ext_Zvksc => pure (hartSupports extension.Ext_Zvksc)
+    | extension.Ext_Zvksg => pure (hartSupports extension.Ext_Zvksg)
+    | extension.Ext_Ssnpm => do
+      let __do_lift ← currentlyEnabled extension.Ext_S
+      pure (hartSupports extension.Ext_Ssnpm && __do_lift)
+    | extension.Ext_Sstvala => do
+      let __do_lift ← currentlyEnabled extension.Ext_S
+      pure (hartSupports extension.Ext_Sstvala && __do_lift)
+    | extension.Ext_Smmpm => pure (hartSupports extension.Ext_Smmpm)
+    | extension.Ext_Smnpm => pure (hartSupports extension.Ext_Smnpm)
+    | extension.Ext_Sspm => do
+      let __do_lift ← currentlyEnabled extension.Ext_S
+      pure (hartSupports extension.Ext_Sspm && __do_lift)
+    | extension.Ext_Supm => do
+      let __do_lift ← currentlyEnabled extension.Ext_U
+      pure (hartSupports extension.Ext_Supm && __do_lift)
+    | extension.Ext_Sstc => pure (hartSupports extension.Ext_Sstc)
+    | extension.Ext_U => do
+      let __do_lift ← Sail.readReg Register.misa
+      let __do_lift_1 ← currentlyEnabled extension.Ext_Zicsr
+      pure (hartSupports extension.Ext_U && (_get_Misa_U __do_lift == 1#1 && __do_lift_1))
+    | extension.Ext_S => do
+      let __do_lift ← Sail.readReg Register.misa
+      let __do_lift_1 ← currentlyEnabled extension.Ext_Zicsr
+      pure (hartSupports extension.Ext_S && (_get_Misa_S __do_lift == 1#1 && __do_lift_1))
+    | extension.Ext_Ssu64xl => do
+      let __do_lift ← currentlyEnabled extension.Ext_S
+      pure (hartSupports extension.Ext_Ssu64xl && __do_lift)
+    | extension.Ext_Svbare => currentlyEnabled extension.Ext_S
+    | extension.Ext_Sv32 => do
+      let __do_lift ← currentlyEnabled extension.Ext_S
+      pure (hartSupports extension.Ext_Sv32 && __do_lift)
+    | extension.Ext_Sv39 => do
+      let __do_lift ← currentlyEnabled extension.Ext_S
+      pure (hartSupports extension.Ext_Sv39 && __do_lift)
+    | extension.Ext_Sv48 => do
+      let __do_lift ← currentlyEnabled extension.Ext_S
+      pure (hartSupports extension.Ext_Sv48 && __do_lift)
+    | extension.Ext_Sv57 => do
+      let __do_lift ← currentlyEnabled extension.Ext_S
+      pure (hartSupports extension.Ext_Sv57 && __do_lift)
+    | extension.Ext_Sstvecd => do
+      let __do_lift ← currentlyEnabled extension.Ext_S
+      pure (hartSupports extension.Ext_Sstvecd && __do_lift)
+    | extension.Ext_Sscounterenw => do
+      let __do_lift ← currentlyEnabled extension.Ext_S
+      pure (hartSupports extension.Ext_Sscounterenw && __do_lift)
+    | extension.Ext_Smstateen => do
+      let __do_lift ← currentlyEnabled extension.Ext_Zicsr
+      pure (hartSupports extension.Ext_Smstateen && __do_lift)
+    | extension.Ext_Ssstateen => do
+      let __do_lift ← currentlyEnabled extension.Ext_Zicsr
+      pure (hartSupports extension.Ext_Ssstateen && __do_lift)
+    | extension.Ext_F => do
+      let __do_lift ← Sail.readReg Register.misa
+      let __do_lift_1 ← Sail.readReg Register.mstatus
+      let __do_lift_2 ← currentlyEnabled extension.Ext_Zicsr
+      pure
+          (hartSupports extension.Ext_F &&
+            (_get_Misa_F __do_lift == 1#1 && (_get_Mstatus_FS __do_lift_1 != 0#2 && __do_lift_2)))
+    | extension.Ext_D => do
+      let __do_lift ← Sail.readReg Register.misa
+      let __do_lift_1 ← Sail.readReg Register.mstatus
+      let __do_lift_2 ← currentlyEnabled extension.Ext_Zicsr
+      pure
+          (hartSupports extension.Ext_D &&
+            (_get_Misa_D __do_lift == 1#1 &&
+              (_get_Mstatus_FS __do_lift_1 != 0#2 && ((LeanRV64DExecutable.Functions.flen≥b64) && __do_lift_2))))
+    | extension.Ext_Zfinx => do
+      let __do_lift ← currentlyEnabled extension.Ext_Zicsr
+      let __do_lift_1 ← is_zfinx_enabled_by_stateen ()
+      pure (hartSupports extension.Ext_Zfinx && (__do_lift && __do_lift_1))
+    | extension.Ext_Zvl32b => pure (hartSupports extension.Ext_Zvl32b)
+    | extension.Ext_Zvl64b => pure (hartSupports extension.Ext_Zvl64b)
+    | extension.Ext_Zvl128b => pure (hartSupports extension.Ext_Zvl128b)
+    | extension.Ext_Zvl256b => pure (hartSupports extension.Ext_Zvl256b)
+    | extension.Ext_Zvl512b => pure (hartSupports extension.Ext_Zvl512b)
+    | extension.Ext_Zvl1024b => pure (hartSupports extension.Ext_Zvl1024b)
+    | extension.Ext_Zve32x => do
+      let __do_lift ← currentlyEnabled extension.Ext_Zvl32b
+      let __do_lift_1 ← Sail.readReg Register.mstatus
+      let __do_lift_2 ← currentlyEnabled extension.Ext_Zicsr
+      pure (hartSupports extension.Ext_Zve32x && (__do_lift && (_get_Mstatus_VS __do_lift_1 != 0#2 && __do_lift_2)))
+    | extension.Ext_Zve32f => do
+      let __do_lift ← currentlyEnabled extension.Ext_Zve32x
+      let __do_lift_1 ← currentlyEnabled extension.Ext_F
+      pure (hartSupports extension.Ext_Zve32f && (__do_lift && __do_lift_1))
+    | extension.Ext_Zve64x => do
+      let __do_lift ← currentlyEnabled extension.Ext_Zvl64b
+      let __do_lift_1 ← currentlyEnabled extension.Ext_Zve32x
+      pure (hartSupports extension.Ext_Zve64x && (__do_lift && __do_lift_1))
+    | extension.Ext_Zve64f => do
+      let __do_lift ← currentlyEnabled extension.Ext_Zve64x
+      let __do_lift_1 ← currentlyEnabled extension.Ext_Zve32f
+      pure (hartSupports extension.Ext_Zve64f && (__do_lift && __do_lift_1))
+    | extension.Ext_Zve64d => do
+      let __do_lift ← currentlyEnabled extension.Ext_Zve64f
+      let __do_lift_1 ← currentlyEnabled extension.Ext_D
+      pure (hartSupports extension.Ext_Zve64d && (__do_lift && __do_lift_1))
+    | extension.Ext_V => do
+      let __do_lift ← Sail.readReg Register.misa
+      let __do_lift_1 ← currentlyEnabled extension.Ext_Zvl128b
+      let __do_lift_2 ← currentlyEnabled extension.Ext_Zve64d
+      pure (hartSupports extension.Ext_V && (_get_Misa_V __do_lift == 1#1 && (__do_lift_1 && __do_lift_2)))
+    | extension.Ext_Zvfh => do
+      let __do_lift ← currentlyEnabled extension.Ext_Zve32f
+      let __do_lift_1 ← currentlyEnabled extension.Ext_Zfhmin
+      pure (hartSupports extension.Ext_Zvfh && (__do_lift && __do_lift_1))
+    | extension.Ext_Zvfhmin => do
+      let __do_lift ← currentlyEnabled extension.Ext_Zve32f
+      let __do_lift_1 ← currentlyEnabled extension.Ext_Zvfh
+      pure (hartSupports extension.Ext_Zvfhmin && __do_lift || __do_lift_1)
+    | extension.Ext_Smcntrpmf => do
+      let __do_lift ← currentlyEnabled extension.Ext_Zicntr
+      pure (hartSupports extension.Ext_Smcntrpmf && __do_lift)
+    | extension.Ext_Zicfilp => do
+      let __do_lift ← currentlyEnabled extension.Ext_Zicsr
+      let __do_lift_1 ← Sail.readReg Register.cur_privilege
+      let __do_lift_2 ← get_xLPE __do_lift_1
+      pure (__do_lift && (hartSupports extension.Ext_Zicfilp && __do_lift_2))
+    | extension.Ext_Svnapot => do
+      let __do_lift ← currentlyEnabled extension.Ext_Sv39
+      pure (hartSupports extension.Ext_Svnapot && __do_lift)
+    | extension.Ext_Svpbmt => do
+      let __do_lift ← currentlyEnabled extension.Ext_Sv39
+      pure (hartSupports extension.Ext_Svpbmt && __do_lift)
+    | extension.Ext_Svrsw60t59b => do
+      let __do_lift ← currentlyEnabled extension.Ext_Sv39
+      pure (hartSupports extension.Ext_Svrsw60t59b && __do_lift)
+    | extension.Ext_Svvptc => do
+      let __do_lift ← currentlyEnabled extension.Ext_Sv32
+      let __do_lift_1 ← currentlyEnabled extension.Ext_Sv39
+      pure (hartSupports extension.Ext_Svvptc && (__do_lift || __do_lift_1))
+    | extension.Ext_Svade => pure (hartSupports extension.Ext_Svade)
+    | extension.Ext_Svadu => pure (hartSupports extension.Ext_Svadu)
+    | extension.Ext_Ssccptr => do
+      let __do_lift ← currentlyEnabled extension.Ext_Sv32
+      let __do_lift_1 ← currentlyEnabled extension.Ext_Sv39
+      pure (hartSupports extension.Ext_Ssccptr && (__do_lift || __do_lift_1))
+    | extension.Ext_C => do
+      let __do_lift ← Sail.readReg Register.misa
+      pure (hartSupports extension.Ext_C && _get_Misa_C __do_lift == 1#1)
+    | extension.Ext_Zca => do
+      let __do_lift ← currentlyEnabled extension.Ext_C
+      pure
+          (hartSupports extension.Ext_Zca &&
+            (__do_lift || LeanRV64DExecutable.Functions.not (hartSupports extension.Ext_C)))
+    | extension.Ext_M => do
+      let __do_lift ← Sail.readReg Register.misa
+      pure (hartSupports extension.Ext_M && _get_Misa_M __do_lift == 1#1)
+    | extension.Ext_Zmmul => do
+      let __do_lift ← currentlyEnabled extension.Ext_M
+      pure (hartSupports extension.Ext_Zmmul || __do_lift)
+    | ext => do
+      Sail.assert (LeanRV64DExecutable.Functions.not (hartSupports ext))
+          ("extension " +++ (extensionName_forwards ext +++ " is supported but its module is not in this build"))
+      pure false
+def LeanRV64DExecutable.Functions.reset_sys : Unit → SailM Unit :=
+fun x => do
+  Sail.writeReg Register.cur_privilege Privilege.Machine
+  let __do_lift ← Sail.readReg Register.mstatus
+  Sail.writeReg Register.mstatus (Sail.BitVec.updateSubrange __do_lift 3 3 0#1)
+  let __do_lift ← Sail.readReg Register.mstatus
+  Sail.writeReg Register.mstatus (Sail.BitVec.updateSubrange __do_lift 17 17 0#1)
+  reset_tvecs ()
+  let __do_lift ← Sail.readReg Register.mstatus
+  long_csr_write_callback "mstatus" "mstatush" __do_lift
+  reset_misa ()
+  cancel_reservation ()
+  let __do_lift ← Sail.readReg Register.pc_reset_address
+  Sail.writeReg Register.PC __do_lift
+  let __do_lift ← Sail.readReg Register.pc_reset_address
+  Sail.writeReg Register.nextPC __do_lift
+  Sail.writeReg Register.mcause zeros
+  let __do_lift ← Sail.readReg Register.mcause
+  csr_name_write_callback "mcause" __do_lift
+  reset_pmp ()
+  let __do_lift ← Sail.readReg Register.mseccfg
+  Sail.writeReg Register.mseccfg (Sail.BitVec.updateSubrange __do_lift 9 9 (bool_to_bit false))
+  let __do_lift ← Sail.readReg Register.mseccfg
+  Sail.writeReg Register.mseccfg (Sail.BitVec.updateSubrange __do_lift 8 8 (bool_to_bit false))
+  have __do_jp : PUnit → SailM Unit := fun y => do
+    reset_stateen ()
+    Sail.writeReg Register.vstart zeros
+    Sail.writeReg Register.vl zeros
+    let __do_lift ← Sail.readReg Register.vcsr
+    Sail.writeReg Register.vcsr (Sail.BitVec.updateSubrange __do_lift 2 1 0#2)
+    let __do_lift ← Sail.readReg Register.vcsr
+    Sail.writeReg Register.vcsr (Sail.BitVec.updateSubrange __do_lift 0 0 0#1)
+    let __do_lift ← Sail.readReg Register.vtype
+    Sail.writeReg Register.vtype
+        (Sail.BitVec.updateSubrange __do_lift ((fun x y => x - y) 64 1).toNat ((fun x y => x - y) 64 1).toNat 1#1)
+    let __do_lift ← Sail.readReg Register.vtype
+    Sail.writeReg Register.vtype (Sail.BitVec.updateSubrange __do_lift ((fun x y => x - y) 64 2).toNat 8 zeros)
+    let __do_lift ← Sail.readReg Register.vtype
+    Sail.writeReg Register.vtype (Sail.BitVec.updateSubrange __do_lift 7 7 0#1)
+    let __do_lift ← Sail.readReg Register.vtype
+    Sail.writeReg Register.vtype (Sail.BitVec.updateSubrange __do_lift 6 6 0#1)
+    let __do_lift ← Sail.readReg Register.vtype
+    Sail.writeReg Register.vtype (Sail.BitVec.updateSubrange __do_lift 5 3 0#3)
+    let __do_lift ← Sail.readReg Register.vtype
+    Sail.writeReg Register.vtype (Sail.BitVec.updateSubrange __do_lift 2 0 0#3)
+  if hartSupports extension.Ext_Zicfilp = true then do
+      let __do_lift ← Sail.readReg Register.mseccfg
+      let y ← Sail.writeReg Register.mseccfg (Sail.BitVec.updateSubrange __do_lift 10 10 0#1)
+      __do_jp y
+    else do
+      let y ← pure ()
+      __do_jp y
+def LeanRV64DExecutable.Functions.reset_elp : Unit → SailM Unit :=
+fun x => Sail.writeReg Register.elp (landing_pad_bits_backwards landing_pad_expectation.NO_LP_EXPECTED)
