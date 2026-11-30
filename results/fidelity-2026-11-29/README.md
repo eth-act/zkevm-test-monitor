@@ -2,7 +2,7 @@
 
 Start with the [issue and requirement ledger](ledger.md) and [review branch heads](review-branches.tsv). The measured runs used monitor `85bc8a422b9a4bb0a68fb38b8817d2a21023699e`, standards `6cd541a4e5e888b9efc1c23f015bd263fa9a52fa`, ACT4 `6e8a45123f14cebfb3df151a0e7b849b4389b33b`, and ere v0.20.2. The separate Type 2 run used the exact ere revision in its section below. [Measured monitor config](vendor-103-full/config.json) · [Baseline revisions](baseline.txt)
 
-The full archive includes logs, exact ELFs and sidecars, authentic Type 2 proofs, and resource samples. It lives in a draft release for repository collaborators with release access. Download the archive and the checksum together, verify with `sha256sum -c fidelity-review-evidence.sha256`, and extract with `tar --zstd -xf fidelity-review-evidence.tar.zst`. [Download the evidence assets](https://github.com/eth-act/zkevm-test-monitor/releases/tag/untagged-74c086f50c3f1bd81577) · [Checksum tracked here](fidelity-review-evidence.sha256)
+The full archive includes logs, exact ELFs and sidecars, authentic Type 2 proofs, and resource samples. It lives in a draft release for repository collaborators with release access. Download the archive and the checksum together, verify with `sha256sum -c fidelity-review-evidence.sha256`, and extract with `tar --zstd -xf fidelity-review-evidence.tar.zst`. [Download the evidence assets](https://github.com/eth-act/zkevm-test-monitor/releases/tag/untagged-0277ac4d543426b0261c) · [Checksum tracked here](fidelity-review-evidence.sha256)
 
 ## Remaining work
 
