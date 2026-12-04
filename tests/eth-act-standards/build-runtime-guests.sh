@@ -11,7 +11,7 @@
 #   /vendor                   the zkVM's C library, and its own linker script if
 #                             it publishes one (read-only)
 #   /zkevm-standards          eth-act/zkevm-standards at the pinned commit (read-only)
-#   /zkvm-run                 the zkVM reference's zkvm-run (read-only)
+#   /sail-elf-check           Sail ELF observer for library checks with a profile (read-only)
 #
 # The runtime guests runtime/*.c and runtime/*.cpp are plain C and C++
 # programs, not ACT4 tests. Each one links only the vendor library, with the
@@ -25,11 +25,9 @@
 # <name>.link-error instead. The probe library/rt-segments.c is linked the same
 # way to <out-dir>/library/rt-segments.probe and rt-segments-lld.probe (it does
 # not run). Last, tools/static_checks.py checks the library, the linker
-# script and the ELFs, validates every guest ELF under <out-dir> (the ACT4
-# guests too) with /zkvm-run against /platform/profile.json, and writes its
-# verdicts and a failed test for each guest that did not link to
-# <out-dir>/library/static-results.json. A platform without profile.json
-# (Pico) has no static-validate verdict.
+# script and, when library checks have a profile, inspects the guest ELFs
+# under <out-dir> with /sail-elf-check. It writes the verdicts and a failed
+# test for each guest that did not link to <out-dir>/library/static-results.json.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -166,7 +164,11 @@ if group_selected "$GROUPS_LIST" library; then
   STATIC_ARGS=(--probe-object "$WORK/rt-segments.probe.o" --library-link-dir "$WORK/library-inputs")
 fi
 if group_selected "$GROUPS_LIST" library && [ -f "$PLATFORM_DIR/profile.json" ]; then
-  VALIDATE_ARGS=(--zkvm-run /zkvm-run --profile "$PLATFORM_DIR/profile.json")
+  if [ ! -x /sail-elf-check ]; then
+    echo "error: library checks require an executable /sail-elf-check" >&2
+    exit 1
+  fi
+  VALIDATE_ARGS=(--sail-elf-check /sail-elf-check --profile "$PLATFORM_DIR/profile.json")
 elif group_selected "$GROUPS_LIST" library; then
   echo "note: $PLATFORM_DIR has no profile.json, so there is no static-validate verdict"
 fi

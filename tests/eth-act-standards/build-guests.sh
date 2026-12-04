@@ -11,14 +11,13 @@
 #   /vendor                   the zkVM's C library (read-only)
 #   /zkevm-standards          eth-act/zkevm-standards at the pinned commit (read-only)
 #   /cache                    download cache for the accelerator vector sources and uv
-#   /zkvm-run                 the zkVM reference's zkvm-run (read-only)
 #
 # Every <group>/<name>.c (group: io, accelerators, memory, termination, elf, layout)
 # becomes <out-dir>/<group>/<name>.elf. The test vectors <name>.input,
 # <name>.expected and <name>.outcome are copied next to the ELF, and
 # <group>/write_io_vectors.py writes the rest of the I/O vectors.
-# elf/mutate_elf.py writes the crafted ELF variants of the elf group, and the
-# zkVM reference's loader labels each one (see below).
+# elf/mutate_elf.py writes the crafted ELF variants of the elf group.
+# Their expectations come from the mutations, not a model.
 #
 # The elf and layout groups take the zkVM's parameters from its memory profile
 # /platform/profile.json. The elf group: `exec_perm`, the flags of an
@@ -33,6 +32,7 @@ ZKVM="${1:?usage: build-guests.sh <zkvm> <out-dir>}"
 OUT="${2:?usage: build-guests.sh <zkvm> <out-dir>}"
 PLATFORM_DIR="/platform"
 STANDARDS="/zkevm-standards/standards"
+source "$HERE/tools/guest-results.sh"
 source "$HERE/build-groups.sh"
 GROUPS_LIST=$(normalize_build_groups "${BUILD_GROUPS-io accelerators memory termination elf layout guard}")
 for group in $GROUPS_LIST; do
@@ -173,37 +173,16 @@ if [ "$ELF_EXEC_PERM" = x ]; then
 fi
 # The vendored optimized-routines tests sweep lengths up to LEN = 250000, which
 # is billions of guest instructions per test. Build them with a smaller LEN.
-AOR_LEN=1024
-if [ "$ZKVM" = reference ] && [ "${REFERENCE_ENGINE:-lean}" = c ]; then AOR_LEN=250000; fi
 if group_selected "$GROUPS_LIST" memory; then
 for f in "$TESTS/rv64i/memory/optimized-routines"/mem*.c; do
   if ! grep -qx '#define LEN 250000' "$f"; then
     echo "error: $f has no '#define LEN 250000' to replace" >&2
     exit 1
   fi
-  sed -i "s/^#define LEN 250000\$/#define LEN $AOR_LEN/" "$f"
+  sed -i 's/^#define LEN 250000$/#define LEN 1024/' "$f"
 done
 
 fi
-
-# Record unavailable cases in the original group's manifest without building a
-# replacement guest. The reason accompanies the per-case verdict.
-record_not_tested() {
-  local group=$1 stem=$2 reason=$3
-  rm -f "$TESTS/rv64i/$group/$stem.c"
-  mkdir -p "$OUT/$group"
-  python3 - "$OUT/$group/static-results.json" "$group" "$stem" "$reason" <<'PY'
-import json
-from pathlib import Path
-import sys
-
-path, group, name, reason = sys.argv[1:]
-path = Path(path)
-cases = json.loads(path.read_text()) if path.exists() else []
-cases.append(dict(name=name, group=group, passed=False, not_tested=True, detail=reason))
-path.write_text(json.dumps(cases, indent=2) + "\n")
-PY
-}
 
 # mem-link-<fn> checks that the library's strong <fn> wins symbol resolution
 # against a weak <fn> in the guest. Acceleration is optional.
@@ -288,8 +267,9 @@ if [ -n "$ELF_EXEC_PERM" ]; then
   if [ "$ELF_EXEC_PERM" = x ]; then
     echo fail > "$OUT/elf/elf-text-read.outcome"
   fi
-  # The crafted variants of elf-image and elf-tail.
-  python3 "$HERE/elf/mutate_elf.py" "$OUT/elf" "$PLATFORM_DIR/profile.json"
+  # Resolve symbols from the pristine image, never from a mutation.
+  python3 "$HERE/tools/resolve_profile.py" "$PLATFORM_DIR/profile.json" "$OUT/elf/elf-image.elf" "$WORK/resolved-profile.json"
+  python3 "$HERE/elf/mutate_elf.py" "$OUT/elf" "$WORK/resolved-profile.json"
   # reject-class32: an rv32 program at the zkVM's entry address, in a segment
   # with the zkVM's executable segment flags.
   ENTRY=$(riscv64-unknown-elf-readelf -h "$OUT/elf/elf-image.elf" | awk '/Entry point address:/ { print $4 }')
@@ -303,38 +283,7 @@ EOF
   riscv64-unknown-elf-gcc -march=rv32i -mabi=ilp32 -nostdlib -static -T "$WORK/class32.ld" \
     -o "$OUT/elf/reject-class32.elf" "$HERE/elf/rv32/reject-class32.S"
 
-  # Mutation construction fixes the verdict. The reference validation is an
-  # independent check and may report a diagnosed disagreement.
-  python3 "$HERE/tools/resolve_profile.py" "$PLATFORM_DIR/profile.json" "$OUT/elf/elf-image.elf" "$OUT/elf/resolved-profile.json"
-  disagreement=0
-  for elf in "$OUT"/elf/accept-*.elf "$OUT"/elf/reject-*.elf; do
-    name=$(basename "$elf" .elf)
-    case "$name" in
-      reject-*) expected=reject; echo reject > "$OUT/elf/$name.outcome" ;;
-      accept-*) expected=pass ;;
-    esac
-    status=0
-    verdict=$(/zkvm-run --validate "$OUT/elf/resolved-profile.json" "$elf" 2>"$OUT/elf/$name.reference.stderr") || status=$?
-    case "$status:$verdict" in
-      "0:OK") reference=pass ;;
-      2:REJECT\ *) reference=reject ;;
-      *) echo "error: zkvm-run --validate $name: exit $status: $verdict" >&2; exit 1 ;;
-    esac
-    printf '%s\t%s\t%s\t%s\n' "$name" "$expected" "$reference" "$verdict" >> "$OUT/elf/reference-validation.tsv"
-    if [ "$reference" != "$expected" ]; then
-      note=$(awk -F '\t' -v name="$name" -v answer="$verdict" \
-        '$1 == name && $2 ~ /^https:\/\/github.com\// && $3 == answer { print }' \
-        "$HERE/reference-known-differences.txt")
-      if [ -n "$note" ]; then
-        echo "note: $name: expected $expected, reference $reference; $note"
-      else
-        echo "error: $name: expected $expected, reference $reference ($verdict)" >&2
-        disagreement=1
-      fi
-    fi
-  done
-  if [ "$disagreement" -eq 1 ]; then exit 1; fi
-
+  record_elf_variants
 fi
 
 echo "Built $count eth-act standards test ELFs for $ZKVM in $OUT"

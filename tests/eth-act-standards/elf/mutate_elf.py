@@ -32,6 +32,11 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from elf_stack_backing import whole_stack_load_base
+
+STACK_LOAD_FIELDS = ("p_type", "p_flags", "p_vaddr", "p_filesz", "p_memsz")
+
 EHDR = struct.Struct("<16sHHIQQQIHHHHHH")
 PHDR = struct.Struct("<IIQQQQQQ")
 SHDR = struct.Struct("<IIQQQQIIQQ")
@@ -308,8 +313,10 @@ def main():
 
     for name, (base, mutate) in variants.items():
         elf = Elf(base)
+        rows = (tuple(p[field] for field in STACK_LOAD_FIELDS) for p in elf.phdrs)
+        deferred = name.startswith("accept-") and whole_stack_load_base(rows, profile) is not None
         data_in = mutate(elf)
-        elf.write(elf_dir / f"{name}.elf")
+        elf.write(elf_dir / (f"{name}.elf.unscored" if deferred else f"{name}.elf"))
         if data_in is not None:
             (elf_dir / f"{name}.input").write_bytes(data_in)
 

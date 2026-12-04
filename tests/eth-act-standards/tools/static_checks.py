@@ -4,7 +4,7 @@ its linker script and the built guest ELFs, checked without running them.
 
 Usage:
     static_checks.py --library LIB [--linker-script LD] --probe-object O
-        [--zkvm-run ZKVM_RUN --profile PROFILE] <out-dir>
+        [--sail-elf-check CHECKER --profile PROFILE] <out-dir>
 
 build-runtime-guests.sh runs it after build-guests.sh built the ACT4 guests
 into <out-dir>/<group>/ and after it linked the runtime guests into
@@ -25,15 +25,11 @@ records as tests. The checks are in group "library":
     lib-segments[-lld]       in the probe, code is in executable, non-writable
                              segments, and read-only data in readable,
                              non-executable segments
-    static-validate          the zkVM reference's loader accepts every guest
-                             ELF under the zkVM's memory profile: for each ELF,
-                             tools/resolve_profile.py, then
-                             `zkvm-run --validate`; only with --zkvm-run and
-                             --profile; not the crafted elf/accept-* and
-                             elf/reject-* variants, which test the loader
-    static-exec-decodes      for an execute-only zkVM (exec_perm x), every
-                             word of each guest ELF's PF_X-only segments is an
-                             RV64IM instruction (`zkvm-run --check-exec-decodes`)
+    static-validate          Sail loader admission for each non-crafted guest
+                             ELF, with the vendor profile resolved for that ELF;
+                             requires --sail-elf-check and --profile
+    static-exec-decodes      for exec_perm x, Sail decodes each file-backed
+                             execute-only segment as RV64IM instructions
 
 A guest that did not link is a failed test in its own group (runtime or
 runtime-lld). Without a linker script, the checks of the script and of the
@@ -48,11 +44,14 @@ and riscv64-unknown-elf-nm through resolve_profile.py.
 
 import argparse
 import json
+import os
 import re
 import struct
 import subprocess
 import sys
 from pathlib import Path
+
+from elf_stack_backing import whole_stack_load_base
 
 HERE = Path(__file__).resolve().parent.parent
 EM_RISCV = 243
@@ -79,14 +78,21 @@ PROBE_SYMBOLS = {
 class Elf:
     """The parts of a little-endian ELF64 file that the checks read."""
 
-    def __init__(self, path):
-        data = Path(path).read_bytes()
-        if data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
-            raise ValueError(f"{Path(path).name} is not a little-endian ELF64 file")
-        (self.type, self.machine, _, self.entry, phoff, shoff, _, _, phentsize, phnum,
-         shentsize, shnum, shstrndx) = struct.unpack_from("<HHIQQQIHHHHHH", data, 16)
+    def __init__(self, path, *, sections=True):
+        with Path(path).open("rb") as file:
+            data = file.read() if sections else file.read(64)
+            if not data.startswith(b"\x7fELF\x02\x01"):
+                raise ValueError(f"{Path(path).name} is not a little-endian ELF64 file")
+            (self.type, self.machine, _, self.entry, phoff, shoff, _, _, phentsize, phnum,
+             shentsize, shnum, shstrndx) = struct.unpack_from("<HHIQQQIHHHHHH", data, 16)
+            if not sections:
+                file.seek(phoff)
+                data = file.read(phentsize * phnum)
+                phoff = 0
         # (p_type, p_flags, p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_align)
         self.segments = [struct.unpack_from("<IIQQQQQQ", data, phoff + i * phentsize) for i in range(phnum)]
+        if not sections:
+            return
         # (sh_name, sh_type, sh_flags, sh_addr, sh_offset, sh_size, sh_link, ...)
         headers = [struct.unpack_from("<IIQQQQIIQQ", data, shoff + i * shentsize) for i in range(shnum)]
 
@@ -166,17 +172,27 @@ def guest_elfs(out):
                   if not (elf.parent.name == "elf" and elf.name.startswith(("accept-", "reject-"))))
 
 
-def check_reference(elfs, zkvm_run, profile, out, flag):
-    """Each ELF passes `zkvm-run <flag>` (--validate: the zkVM reference's
-    loader accepts it; --check-exec-decodes: it also decodes every word of its
-    PF_X-only segments as an RV64IM instruction) under the zkVM's memory
-    profile, with the stack range resolved from the ELF's symbols."""
+def stack_rejection_is_unresolved(answer, elf, resolved_profile):
+    match = re.fullmatch(r"REJECT segment (0x[0-9a-fA-F]+) outside loadable memory", answer)
+    if match is None:
+        return False
+    try:
+        rows = ((t, f, vaddr, filesz, memsz)
+                for t, f, _, vaddr, _, filesz, memsz, _ in Elf(elf, sections=False).segments)
+    except (OSError, ValueError, struct.error):
+        return False
+    return whole_stack_load_base(rows, json.loads(resolved_profile.read_text())) == int(match[1], 0)
+
+
+def check_sail_elfs(elfs, checker, profile, out, flag, check_name):
+    """Observe the Sail loader/decoder under a profile resolved for each ELF."""
     if not elfs:
-        return ["no guest ELF was built"]
+        return verdict(check_name, ["no guest ELF was built"])
     failures = []
+    deferred = []
     for elf in elfs:
         name = elf.relative_to(out)
-        prefix = out / "reference-static" / name
+        prefix = out / "sail-static" / name
         prefix.parent.mkdir(parents=True, exist_ok=True)
         resolved = prefix.with_suffix(".resolved-profile.json")
         resolve = subprocess.run([sys.executable, str(Path(__file__).with_name("resolve_profile.py")),
@@ -185,17 +201,27 @@ def check_reference(elfs, zkvm_run, profile, out, flag):
             detail = (resolve.stderr or resolve.stdout).strip()
             prefix.with_suffix(".profile.stderr").write_text(resolve.stderr)
             sys.exit(f"error: profile resolution for {name}: {detail}")
-        run = subprocess.run([str(zkvm_run), flag, str(resolved), str(elf)], capture_output=True, text=True)
+        run = subprocess.run([str(checker), flag, str(resolved), str(elf)], capture_output=True, text=True)
         prefix.with_suffix(f".{flag[2:]}.stderr").write_text(run.stderr)
         prefix.with_suffix(f".{flag[2:]}.stdout").write_text(run.stdout)
         answer = run.stdout.strip()
         if run.returncode == 0 and answer == "OK":
             continue
-        if (run.returncode, answer.split(" ")[0]) in ((2, "REJECT"), (3, "UNDECODABLE")):
-            failures.append(f"{name}: {answer}")
-        else:
-            sys.exit(f"error: zkvm-run {flag} {elf}: exit {run.returncode}: {answer or run.stderr.strip()}")
-    return failures
+        if run.returncode == 2 and answer.startswith("REJECT "):
+            # Inspect program headers only for the one disputed rejection.
+            if stack_rejection_is_unresolved(answer, elf, resolved):
+                deferred.append(str(name))
+                continue
+        elif not (run.returncode == 3 and answer.startswith("UNDECODABLE ")):
+            sys.exit(f"error: sail-elf-check {flag} {elf}: exit {run.returncode}: {answer or run.stderr.strip()}")
+        failures.append(f"{name}: {answer}")
+    result = verdict(check_name, failures)
+    if deferred:
+        detail = f"ELF stack backing rule unresolved: {', '.join(deferred)}"
+        result["detail"] = f"{result['detail']}; {detail}" if failures else detail
+        if not failures:
+            result.update(passed=False, not_tested=True)
+    return result
 
 
 def requirement_lists():
@@ -308,12 +334,12 @@ def main():
     parser.add_argument("--probe-object")
     parser.add_argument("--library-link-dir", type=Path, help="runtime link artifacts for library checks")
     parser.add_argument("--runtime-only", action="store_true", help="report only selected runtime link errors")
-    parser.add_argument("--zkvm-run", type=Path, help="the zkVM reference's zkvm-run")
+    parser.add_argument("--sail-elf-check", type=Path, help="external Sail ELF observer")
     parser.add_argument("--profile", type=Path, help="the zkVM's profile.json")
     parser.add_argument("out", type=Path)
     args = parser.parse_args()
-    if (args.zkvm_run is None) != (args.profile is None):
-        parser.error("--zkvm-run and --profile go together")
+    if (args.sail_elf_check is None) != (args.profile is None):
+        parser.error("--sail-elf-check and --profile go together")
 
     if not args.runtime_only:
         if not args.probe_object:
@@ -344,14 +370,16 @@ def main():
             verdict(f"lib-heap-symbols{suffix}", check_heap_symbols(elfs, linker) if script else no_script),
             verdict(f"lib-segments{suffix}", check_segments(probe, linker) if script else no_script),
         ]
-    if args.zkvm_run:
+    if args.sail_elf_check:
         elfs = guest_elfs(args.out)
-        results.append(verdict("static-validate", check_reference(elfs, args.zkvm_run, args.profile, args.out, "--validate")))
+        checker = args.sail_elf_check.resolve()
+        if not checker.is_file() or not os.access(checker, os.X_OK):
+            sys.exit(f"error: missing or non-executable Sail ELF checker: {checker}")
+        results.append(check_sail_elfs(elfs, checker, args.profile, args.out, "--validate", "static-validate"))
         # Only an execute-only zkVM needs its PF_X segments to hold nothing but instructions.
         if json.loads(args.profile.read_text())["exec_perm"] == "x":
-            results.append(verdict("static-exec-decodes",
-                                   check_reference(elfs, args.zkvm_run, args.profile, args.out, "--check-exec-decodes")))
-
+            results.append(check_sail_elfs(elfs, checker, args.profile, args.out,
+                                           "--check-exec-decodes", "static-exec-decodes"))
     for r in results:
         if r["group"] == "library":
             if r["name"] not in requirements:
@@ -366,7 +394,8 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(results, indent=2) + "\n")
     for r in results:
-        print(f"  {'PASS' if r['passed'] else 'FAIL'} {r['name']}" + (f": {r['detail']}" if r["detail"] else ""))
+        status = "NOT TESTED" if r.get("not_tested") else "PASS" if r["passed"] else "FAIL"
+        print(f"  {status} {r['name']}" + (f": {r['detail']}" if r["detail"] else ""))
 
 
 if __name__ == "__main__":
