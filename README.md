@@ -23,12 +23,13 @@ flowchart LR
         cfg["zkvms/&lt;zkvm&gt;/isa-configs/<br/>ISA, link.ld, rvmodel_macros.h"] --> act
         act --> elfs["self-checking ELFs<br/>(patch_elfs.py where needed)"]
     end
-    elfs --> native["native suite<br/>(full ISA, execute)"]
+    elfs --> native["native suite<br/>(full ISA)"]
     elfs --> target["target suite<br/>(standard ISA)"]
     subgraph host["Host: runner"]
         native --> emu["zkVM emulator"]
         target --> emu
         target --> prove["prove + verify<br/>(ACT4_MODE=full)"]
+        native -->|"LambdaVM"| prove
     end
     emu --> verdict{"exit 0?<br/>proof verifies?"}
     prove --> verdict
@@ -48,7 +49,8 @@ flowchart LR
     `config.json` and runs both suites, Full and Standard ISA. Use it to reproduce bugs and to
     test forks or branches.
     LambdaVM always runs here. Pico has no noere path: it runs only through ere.
-- In `ACT4_MODE=prove` or `full`, a target test must also prove, and in `full` also verify.
+- `ACT4_MODE=prove` requires a proof; `full` also requires verification. This applies to
+  Standard ISA and to LambdaVM Full ISA. Other backends' Full ISA suites are execute-only.
 - `./run isa-tests <zkvm>` runs this pipeline. `FORCE=1` regenerates the ELFs.
 
 ### eth-act standards tests (guest interfaces)
@@ -142,9 +144,8 @@ BACKEND=noere GPU=1 ACT4_MODE=full ACT4_JOBS=1 ./run tests lambdavm
 ```
 
 The CUDA build targets the detected NVIDIA architecture (`CUDA_ARCH=sm_120`
-overrides it). Full ISA is execute-only. Standard ISA and standards proofs
-can use CUDA; execution, verification, small traces, and GPU fallbacks can
-still run on CPU.
+overrides it). Proofs for both ISA suites and the standards suite can use CUDA.
+Execution, verification, small traces, and GPU fallbacks can still run on CPU.
 
 `TESTS` holds words separated by spaces or commas. A word that is a test name (`io-echo`) or a
 group (`io`, `accelerators`, `memory`) selects exactly that; any other word is a glob

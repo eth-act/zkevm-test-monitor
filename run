@@ -132,9 +132,9 @@ Environment Variables:
   JOBS=N                    Limit to N CPU cores
   ACT4_JOBS=N               Override parallel test jobs inside container
   FORCE=1                   Force regeneration of ELFs / rebuild of binaries
-  ACT4_MODE=execute|prove|full   Test mode (default: full) of the Standard ISA
-                            suite and the eth-act standards tests through ere
-                            (BACKEND=noere eth-act standards tests: default execute)
+  ACT4_MODE=execute|prove|full   Test mode for Standard ISA, LambdaVM Full ISA,
+                            and the eth-act standards tests (default: full;
+                            BACKEND=noere eth-act standards tests: default execute)
   PROVE_TIMEOUT=<secs>      ere path: time limit on each prove (default: 120 for the
                             ISA tests, 1800 for the eth-act standards tests); the
                             history records the limit of each run

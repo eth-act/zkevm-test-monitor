@@ -83,7 +83,6 @@ process_results() {
 
     TOTAL=$(jq '.total' "$SUMMARY_FILE")
     PASSED_COUNT=$(jq '.passed' "$SUMMARY_FILE")
-    FAILED_COUNT=$(jq '.failed' "$SUMMARY_FILE")
 
     # Read per-test arrays from results file (new compact format)
     if [ -f "$RESULTS_FILE" ]; then
@@ -101,7 +100,7 @@ process_results() {
     # Check if proving was attempted (summary has "proved" field)
     HAS_PROVING=$(jq 'if .proved != null then true else false end' "$SUMMARY_FILE")
 
-    if [ "$FAILED_COUNT" -eq 0 ]; then
+    if [ "$PASSED_COUNT" -eq "$TOTAL" ]; then
       STATUS_EMOJI="+"
     else
       STATUS_EMOJI="x"
@@ -364,7 +363,7 @@ run_lambdavm_split_pipeline() {
   local CUDA_TARGET NOTES=""
   if [ "$MODE" != "execute" ]; then
     if CUDA_TARGET=$(lambdavm_cuda_arch); then
-      NOTES="CUDA-enabled Standard ISA prover ($CUDA_TARGET); upstream may fall back to CPU. Full ISA is execute-only."
+      NOTES="CUDA-enabled ISA prover ($CUDA_TARGET); upstream may fall back to CPU."
     elif [ "${GPU:-}" = "1" ]; then
       echo "  Error: GPU requested but LambdaVM has no CUDA build. Run 'GPU=1 ./run build lambdavm' first."
       return 1
@@ -386,14 +385,14 @@ run_lambdavm_split_pipeline() {
   local RESULTS_DIR="out/${ZKVM}"
   mkdir -p "$RESULTS_DIR"
 
-  local kind suite label mode status
+  local kind suite label status
   local jobs="${ACT4_JOBS:-${JOBS:-}}"
   local -a runner_args=()
   if [ -n "$jobs" ]; then runner_args=(-j "$jobs"); fi
   for kind in native target; do
     case "$kind" in
-      native) suite=act4-full; label=full-isa; mode=execute ;;
-      target) suite=act4-standard; label=standard-isa; mode="$MODE" ;;
+      native) suite=act4-full; label=full-isa ;;
+      target) suite=act4-standard; label=standard-isa ;;
     esac
 
     # A host error or a missing output must not turn a previous run into fresh history.
@@ -402,7 +401,7 @@ run_lambdavm_split_pipeline() {
     "$RUNNER" \
       --zkvm lambdavm --binary out/bin/lambdavm-binary \
       --elf-dir "$ELF_DIR/$kind" --output-dir "$RESULTS_DIR" \
-      --suite "$suite" --label "$label" --mode "$mode" \
+      --suite "$suite" --label "$label" --mode "$MODE" \
       "${runner_args[@]}" || status=$?
     if [ "$status" -gt 1 ] || [ ! -s "$RESULTS_DIR/results-act4-$label.json" ]; then
       echo "  Error: LambdaVM $suite did not produce valid results (runner exit $status)."
