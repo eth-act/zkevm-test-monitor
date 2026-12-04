@@ -14,4 +14,4 @@
 #define RVMODEL_HALT_FAIL                                    \
   .pushsection .rodata,"a",@progbits;                        \
   1: .ascii "ACT4 self-check failed"; 2:; .popsection;        \
-  la a0, 1b; li a1, 2b - 1b; li a7, 2; ecall;
+  lla a0, 1b; lla a1, 2b; sub a1, a1, a0; li a7, 2; ecall;
