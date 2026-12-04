@@ -1,4 +1,3 @@
-use std::ffi::OsStr;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -32,7 +31,7 @@ pub trait Zkvm: Sync {
     /// Prove the ELF, and verify the proof with `verify`. The runner calls
     /// this only after an execution that passed. `output` is that execution's
     /// public output; a backend that reads the proof's public values checks
-    /// them against it (OpenVM's standards executor). An error is a runner error.
+    /// them against it. An error is a runner error.
     fn prove(&self, elf_path: &Path, input: Option<&[u8]>, output: Option<&[u8]>, verify: bool)
         -> anyhow::Result<Proof>;
 }
@@ -68,7 +67,7 @@ pub fn build(name: &str, tools: Tools) -> anyhow::Result<Box<dyn Zkvm>> {
         binary.clone().ok_or_else(|| anyhow::anyhow!("--binary is required for zkvm '{name}'"))
     };
     Ok(match name {
-        "lambdavm" => Box::new(LambdaVM { binary: binary_only()? }),
+        "lambdavm" => Box::new(LambdaVM { executor: executor()? }),
         "openvm" => Box::new(OpenVM { executor: executor()?, gpu }),
         "sp1" => Box::new(Sp1 { executor: executor()?, sp1_perf, gpu }),
         "zisk" => Box::new(Zisk { ziskemu: binary_only()?, cargo_zisk, witness_lib }),
@@ -274,10 +273,10 @@ fn no_prover_input(name: &str, input: Option<&[u8]>) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// LambdaVM: the `lambdavm` CLI (`--binary`) executes, proves and verifies
-/// (see `prove_lambdavm`).
+/// LambdaVM: the native CLI (`--binary`) runs ISA tests without I/O;
+/// the eth-act standards executor (`--io-executor`) accepts input and reports output.
 pub struct LambdaVM {
-    pub binary: PathBuf,
+    pub executor: Executor,
 }
 
 impl Zkvm for LambdaVM {
@@ -286,15 +285,19 @@ impl Zkvm for LambdaVM {
     }
 
     fn supports_io(&self) -> bool {
-        false
+        matches!(self.executor, Executor::Io(_))
     }
 
     fn can_prove(&self) -> bool {
         true
     }
 
-    fn execute(&self, elf_path: &Path, _input: Option<&[u8]>) -> Execution {
-        let output = Command::new(&self.binary)
+    fn execute(&self, elf_path: &Path, input: Option<&[u8]>) -> Execution {
+        let binary = match &self.executor {
+            Executor::Cli(binary) => binary,
+            Executor::Io(executor) => return run_io_executor(executor, elf_path, input, OutputArea::Exact),
+        };
+        let output = Command::new(binary)
             .arg("execute")
             .arg(elf_path)
             .stdout(Stdio::null())
@@ -306,9 +309,11 @@ impl Zkvm for LambdaVM {
         }
     }
 
-    fn prove(&self, elf_path: &Path, input: Option<&[u8]>, _output: Option<&[u8]>, verify: bool) -> anyhow::Result<Proof> {
-        no_prover_input(self.name(), input)?;
-        prove_lambdavm(&self.binary, elf_path, verify)
+    fn prove(&self, elf_path: &Path, input: Option<&[u8]>, output: Option<&[u8]>, verify: bool) -> anyhow::Result<Proof> {
+        if let Executor::Cli(_) = self.executor {
+            no_prover_input(self.name(), input)?;
+        }
+        prove_with_executor(self.name(), &self.executor, elf_path, input, output, verify, false)
     }
 }
 
@@ -343,7 +348,7 @@ impl Zkvm for OpenVM {
         if let Executor::Cli(_) = self.executor {
             no_prover_input(self.name(), input)?;
         }
-        prove_openvm(&self.executor, elf_path, input, output, verify, self.gpu)
+        prove_with_executor(self.name(), &self.executor, elf_path, input, output, verify, self.gpu)
     }
 }
 
@@ -812,74 +817,6 @@ fn zisk_prove_cmd(
     cmd
 }
 
-/// LambdaVM: a RV64IM STARK zkVM. The `lambdavm` CLI handles execution,
-/// proving, and verification through subcommands.
-///
-/// Lifecycle:
-/// 1. Execute: `lambdavm execute <elf>` — exit 0 = pass, non-zero = fault/panic
-/// 2. Prove:   `lambdavm prove <elf> -o <proof>`
-/// 3. Verify:  `lambdavm verify <proof> <elf>`
-///
-/// Compliance ELFs terminate via the Halt ecall (a7=93) for pass and the
-/// Panic ecall (a7=2) for fail, so the executor's process exit code directly
-/// reflects the test outcome. `LambdaVM::execute` runs step 1; this function
-/// runs steps 2 and 3 after an execution that passed.
-fn prove_lambdavm(binary: &Path, elf_path: &Path, verify: bool) -> anyhow::Result<Proof> {
-    // 2. Prove
-    let tmp_dir = tempfile::tempdir()?;
-    let proof_path = tmp_dir.path().join("proof.bin");
-    let prove_start = Instant::now();
-
-    let prove_output = Command::new(binary)
-        .args(["prove"])
-        .arg(elf_path)
-        .arg("-o")
-        .arg(&proof_path)
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .output()?;
-    let prove_duration = prove_start.elapsed();
-
-    if !prove_output.status.success() {
-        let prove_stderr = String::from_utf8_lossy(&prove_output.stderr);
-        eprintln!(
-            "lambdavm prove failed for {}: {}",
-            elf_path.display(),
-            prove_stderr.lines().last().unwrap_or("(no output)"),
-        );
-        return Ok(Proof::failed(prove_duration));
-    }
-
-    let proof_written = proof_path.exists();
-
-    // 3. Verify
-    let verified = if verify {
-        let verify_output = Command::new(binary)
-            .args(["verify"])
-            .arg(&proof_path)
-            .arg(elf_path)
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .output()?;
-
-        if verify_output.status.success() {
-            Some(true)
-        } else {
-            let verify_stderr = String::from_utf8_lossy(&verify_output.stderr);
-            eprintln!(
-                "lambdavm verify failed for {}: {}",
-                elf_path.display(),
-                verify_stderr.lines().last().unwrap_or("(no output)"),
-            );
-            Some(false)
-        }
-    } else {
-        None
-    };
-
-    Ok(Proof::proved(prove_duration, proof_written, verified))
-}
-
 /// OpenVM: invoke `<binary> execute <elf_path>`.
 ///
 /// The standalone runner exits 0 on a clean guest halt(0) and non-zero on any guest
@@ -898,103 +835,90 @@ fn run_openvm(binary: &Path, elf_path: &Path) -> Execution {
     }
 }
 
-/// OpenVM proving: a RV64IM continuation-STARK zkVM. The `openvm-binary` CLI handles
-/// execution, app-level proving, and verification through subcommands.
-///
-/// Lifecycle:
-/// 1. Execute: `openvm-binary execute <elf>`            — exit 0 = pass
-/// 2. Prove:   `openvm-binary prove <elf> -o <proof>`   — app-level STARK proof
-/// 3. Verify:  `openvm-binary verify <proof> <elf>`
-///
-/// When the binary is built with the `cuda` feature, proving and verification run on
-/// the GPU. We serialize GPU work (the runner defaults prove/full to one job) and wait
-/// for the GPU to drain between tests, killing any stuck process after a failed prove —
-/// mirroring prove_zisk's GPU hygiene. `run_openvm` runs step 1; this function
-/// runs steps 2 and 3 after an execution that passed.
-///
-/// The eth-act standards executor takes the test input instead:
-/// `<executor> prove <elf> <input> <proof>` and
-/// `<executor> verify <elf> <proof> [<public-values>]`, which also checks that
-/// the proof is of the ELF and proves `output`.
-fn prove_openvm(
+/// LambdaVM and OpenVM use the same commands for proving and verification.
+/// The native CLI takes `prove <elf> -o <proof>` and `verify <proof> <elf>`.
+/// The standards adapter instead takes `prove <elf> <input> <proof>` and
+/// `verify <elf> <proof> [<public-values>]`, checking the proof against the
+/// actual output of the separate execution, not the test expectation.
+fn prove_with_executor(
+    name: &str,
     executor: &Executor,
     elf_path: &Path,
     input: Option<&[u8]>,
     output: Option<&[u8]>,
     verify: bool,
-    gpu: bool,
+    wait_gpu: bool,
 ) -> anyhow::Result<Proof> {
-    // 2. Prove
     let tmp_dir = tempfile::tempdir()?;
     let proof_path = tmp_dir.path().join("proof.bin");
-    let input_path = tmp_dir.path().join("input.bin");
-    let output_path = tmp_dir.path().join("public-values.bin");
-    let (binary, prove_args, verify_args): (&Path, Vec<&OsStr>, Vec<&OsStr>) = match executor {
-        Executor::Cli(binary) => (
-            binary,
-            vec!["prove".as_ref(), elf_path.as_ref(), "-o".as_ref(), proof_path.as_ref()],
-            vec!["verify".as_ref(), proof_path.as_ref(), elf_path.as_ref()],
-        ),
-        Executor::Io(executor) => {
-            std::fs::write(&input_path, input.unwrap_or_default())?;
-            let mut verify_args: Vec<&OsStr> = vec!["verify".as_ref(), elf_path.as_ref(), proof_path.as_ref()];
-            if let Some(output) = output {
-                std::fs::write(&output_path, output)?;
-                verify_args.push(output_path.as_ref());
-            }
-            (
-                executor,
-                vec!["prove".as_ref(), elf_path.as_ref(), input_path.as_ref(), proof_path.as_ref()],
-                verify_args,
-            )
-        }
+    let binary = match executor {
+        Executor::Cli(binary) | Executor::Io(binary) => binary,
     };
+    let mut prove_cmd = prover_cmd(binary);
+    prove_cmd.arg("prove").arg(elf_path);
+    match executor {
+        Executor::Cli(_) => {
+            prove_cmd.arg("-o").arg(&proof_path);
+        }
+        Executor::Io(_) => {
+            let input_path = tmp_dir.path().join("input.bin");
+            std::fs::write(&input_path, input.unwrap_or_default())?;
+            prove_cmd.arg(input_path).arg(&proof_path);
+        }
+    }
     let prove_start = Instant::now();
 
     let prove_output = output_killing_group(
-        openvm_cmd(binary).args(&prove_args).stdout(Stdio::null()).stderr(Stdio::piped()),
+        prove_cmd.stdout(Stdio::null()).stderr(Stdio::piped()),
     )?;
     let prove_duration = prove_start.elapsed();
 
-    if gpu {
+    if wait_gpu {
         wait_for_gpu_free(Duration::from_secs(30));
     }
 
-    if !prove_output.status.success() {
-        let prove_stderr = String::from_utf8_lossy(&prove_output.stderr);
-        eprintln!(
-            "openvm prove failed for {}: {}",
-            elf_path.display(),
-            prove_stderr.lines().last().unwrap_or("(no output)"),
-        );
+    let check = |stage: &str, result: std::process::Output| -> anyhow::Result<bool> {
+        if result.status.success() {
+            return Ok(true);
+        }
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        let reason = emulator_error_reason(&stderr);
+        let detail = format!("{name} {stage} failed for {}: {reason}", elf_path.display());
+        if matches!(executor, Executor::Io(_)) && result.status.code() != Some(1) {
+            anyhow::bail!("{detail} (exit {})", exit_text(result.status.code()));
+        }
+        eprintln!("{detail}");
+        Ok(false)
+    };
+    if !check("prove", prove_output)? {
         return Ok(Proof::failed(prove_duration));
     }
 
     let proof_written = proof_path.exists();
 
-    // 3. Verify
     let verified = if verify {
-        let verify_output = openvm_cmd(binary)
-            .args(&verify_args)
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .output()?;
-
-        if gpu {
+        let mut verify_cmd = prover_cmd(binary);
+        verify_cmd.arg("verify");
+        match executor {
+            Executor::Cli(_) => {
+                verify_cmd.arg(&proof_path).arg(elf_path);
+            }
+            Executor::Io(_) => {
+                verify_cmd.arg(elf_path).arg(&proof_path);
+                if let Some(output) = output {
+                    let output_path = tmp_dir.path().join("public-values.bin");
+                    std::fs::write(&output_path, output)?;
+                    verify_cmd.arg(output_path);
+                }
+            }
+        }
+        let verify_output = output_killing_group(
+            verify_cmd.stdout(Stdio::null()).stderr(Stdio::piped()),
+        )?;
+        if wait_gpu {
             wait_for_gpu_free(Duration::from_secs(30));
         }
-
-        if verify_output.status.success() {
-            Some(true)
-        } else {
-            let verify_stderr = String::from_utf8_lossy(&verify_output.stderr);
-            eprintln!(
-                "openvm verify failed for {}: {}",
-                elf_path.display(),
-                verify_stderr.lines().last().unwrap_or("(no output)"),
-            );
-            Some(false)
-        }
+        Some(check("verify", verify_output)?)
     } else {
         None
     };
@@ -1002,10 +926,9 @@ fn prove_openvm(
     Ok(Proof::proved(prove_duration, proof_written, verified))
 }
 
-/// Build an `openvm-binary` command isolated in its own process group with core dumps
-/// disabled — a GPU prover crash would otherwise risk killing the parent runner and
-/// spend minutes writing a multi-GB core via systemd-coredump.
-fn openvm_cmd(binary: &Path) -> Command {
+/// Isolate the prover process group and disable core dumps; a GPU prover
+/// crash could otherwise spend minutes writing a multi-GB core dump.
+fn prover_cmd(binary: &Path) -> Command {
     let mut cmd = Command::new(binary);
     unsafe {
         cmd.pre_exec(|| {
@@ -1018,21 +941,18 @@ fn openvm_cmd(binary: &Path) -> Command {
     cmd
 }
 
-/// Run `cmd`, which `openvm_cmd` puts in its own process group, until its
-/// process exits, then kill what is left of the group. A prover process that
-/// outlives the prover, for example after a failed prove, can hold GPU memory,
-/// and it would keep the output pipes open, so the runner would wait for it.
-/// (A name match could not find the eth-act standards executor, because
-/// `pkill` sees only the first 15 characters of a name.)
+/// Run `cmd`, which `prover_cmd` puts in its own process group, until it exits,
+/// then kill any remaining children. Stragglers can hold GPU memory and keep
+/// the output pipes open.
 fn output_killing_group(cmd: &mut Command) -> std::io::Result<std::process::Output> {
     use std::io::Read;
-    fn read_all(pipe: Option<impl Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {
-        std::thread::spawn(move || {
-            let mut bytes = Vec::new();
-            if let Some(mut pipe) = pipe {
+    fn read_all(pipe: Option<impl Read + Send + 'static>) -> Option<std::thread::JoinHandle<Vec<u8>>> {
+        pipe.map(|mut pipe| {
+            std::thread::spawn(move || {
+                let mut bytes = Vec::new();
                 let _ = pipe.read_to_end(&mut bytes);
-            }
-            bytes
+                bytes
+            })
         })
     }
     let mut child = cmd.stdin(Stdio::null()).spawn()?;
@@ -1043,8 +963,8 @@ fn output_killing_group(cmd: &mut Command) -> std::io::Result<std::process::Outp
     unsafe { libc::kill(-group, libc::SIGKILL) };
     Ok(std::process::Output {
         status,
-        stdout: stdout.join().unwrap_or_default(),
-        stderr: stderr.join().unwrap_or_default(),
+        stdout: stdout.and_then(|reader| reader.join().ok()).unwrap_or_default(),
+        stderr: stderr.and_then(|reader| reader.join().ok()).unwrap_or_default(),
     })
 }
 
@@ -1182,7 +1102,7 @@ fn run_zisk(binary: &Path, elf_path: &Path, input: Option<&[u8]>) -> Execution {
 /// How a zkVM's public output compares with the expected bytes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OutputArea {
-    /// A variable-length stream (SP1): the output must equal the expected bytes.
+    /// A variable-length stream (LambdaVM, SP1): the output must equal the expected bytes.
     Exact,
     /// A fixed area with zero padding (OpenVM with ere's VM config: 256 bytes;
     /// ZisK: 64 u32 words).
@@ -1205,10 +1125,8 @@ impl PublicOutput {
 /// Run a guest through an eth-act standards executor:
 /// `<executor> <elf> <input file> <public output file> <exit code file>`.
 ///
-/// `sp1-eth-act-standards-executor` pushes the input as one SP1 stdin chunk;
-/// `openvm-eth-act-standards-executor` passes it as one OpenVM input vector.
-/// Both write the raw public values. The exit status is the guest's
-/// termination:
+/// Each executor accepts the guest's input bytes and writes its public values.
+/// The exit status is the guest's termination:
 /// - 0: the guest terminated successfully;
 /// - 1: the guest terminated abnormally. The executor writes the guest's
 ///   error code (decimal) to the exit code file when the zkVM reports it;
@@ -1454,7 +1372,7 @@ mod tests {
         );
         std::fs::write(dir.path().join("input"), input).unwrap();
         let executor = Executor::Io(fake(dir.path(), "executor", &body));
-        prove_openvm(&executor, &dir.path().join("t.elf"), Some(input), output, true, false).unwrap()
+        prove_with_executor("openvm", &executor, &dir.path().join("t.elf"), Some(input), output, true, false).unwrap()
     }
 
     #[test]
@@ -1479,7 +1397,7 @@ mod tests {
         let body = format!("sleep 60 & echo $! > {}; exit 1", pid_file.display());
         let executor = Executor::Io(fake(dir.path(), "openvm-eth-act-standards-executor", &body));
         let start = Instant::now();
-        let proof = prove_openvm(&executor, &dir.path().join("t.elf"), Some(b""), None, true, false).unwrap();
+        let proof = prove_with_executor("openvm", &executor, &dir.path().join("t.elf"), Some(b""), None, true, false).unwrap();
         assert!(!proof.proved);
         // The child holds the prover's stderr, so without the kill, the runner
         // would wait for it to exit.
@@ -1747,13 +1665,12 @@ mod tests {
             assert_eq!(zkvm.can_prove(), matches!(name, "lambdavm" | "openvm"), "{name}");
         }
 
-        // An eth-act standards executor takes an input. OpenVM's also proves;
-        // SP1 proves with sp1-perf.
-        for name in ["openvm", "sp1"] {
+        // LambdaVM and OpenVM's standards executors also prove; SP1 proves with sp1-perf.
+        for name in ["lambdavm", "openvm", "sp1"] {
             let zkvm = build(name, io_exec()).unwrap();
             assert_eq!(zkvm.name(), name);
             assert!(zkvm.supports_io(), "{name}");
-            assert_eq!(zkvm.can_prove(), name == "openvm", "{name}");
+            assert_eq!(zkvm.can_prove(), name != "sp1", "{name}");
         }
         let sp1 = build("sp1", Tools { sp1_perf: Some(PathBuf::from("sp1-perf")), ..io_exec() }).unwrap();
         assert!(sp1.supports_io() && sp1.can_prove());
@@ -1776,8 +1693,7 @@ mod tests {
             let both = Tools { binary: Some(PathBuf::from("bin")), ..io_exec() };
             assert!(build(name, both).is_err(), "{name}");
         }
-        // Only openvm and sp1 have an eth-act standards executor.
-        assert!(build("lambdavm", io_exec()).is_err());
+        // ZisK takes I/O via its own executor, not a separate adapter.
         assert!(build("zisk", io_exec()).is_err());
     }
 

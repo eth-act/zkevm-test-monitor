@@ -125,7 +125,7 @@ The test does not check the standard's documentation or LTO clauses.
 ZisK has a fixed public output area of 64 u32 words with zero padding. On ZisK, the runner
 therefore accepts output that equals the expected bytes followed by zero bytes.
 
-SP1 and Pico public values are a variable-length stream, so on SP1 and Pico the output must
+SP1, Pico and LambdaVM public values are a variable-length stream, so their output must
 equal the expected bytes exactly.
 
 OpenVM public values are a fixed area of 256 bytes with zero padding (ere's VM config), so the
@@ -143,6 +143,7 @@ them. There, `io-write-trailing-zeros` cannot tell whether the zkVM kept the fin
 | SP1 | zkEVM SDK `libzkevm.a` + `zkvm.ld` (`make sdk` in `zkevm/`) at upstream tag v6.9.0, the version eth-act/ere pins | `sp1-eth-act-standards-executor` (`zkvms/sp1/standards/executor`) |
 | OpenVM | none from OpenVM; eth-act/ere's `ere-platform-openvm` at the ere revision the runner pins, over OpenVM tag v2.1.0-preview | `openvm-eth-act-standards-executor` (`zkvms/openvm/standards/executor`) |
 | Pico | Pico's static library `libpico_zkvm.a` + `pico.ld` (`cargo pico lib`) at tag v3.1.5, the version eth-act/ere pins | none: Pico runs only through ere |
+| LambdaVM | Monitor C adapter over upstream I/O, Keccak and DMA, at the LambdaVM commit in `config.json` | `lambdavm-eth-act-standards-executor` at the same commit, noere only |
 
 The ZisK image pins its own ZisK tag, not the monitor's ZisK pin for the ACT4 suites. It
 builds `ziskemu` (execute only) at that tag and copies it and its shared libraries to
@@ -178,6 +179,11 @@ checkout of the tag (`PICO_SOURCE`): the crates at tag v3.1.5 are version 3.1.1,
 checkout `cargo pico lib` would take `pico-sdk` from tag v3.1.1. Pico has no noere path, so the
 image builds no host executor and `BACKEND=noere` stops with an error.
 
+LambdaVM does not publish an all-accelerator standards library. The adapter exposes its
+native Keccak, DMA-backed memory functions and public I/O; `memcmp` runs in software.
+Missing crypto operations return `ZKVM_EFAIL`. The same tests still run and report failures
+for unsupported behavior, including a NULL call that returns instead of panicking.
+
 ## Running
 
 ```bash
@@ -203,6 +209,9 @@ execution, on an NVIDIA GPU:
   The script refuses a prover built from another commit than the standards image. SP1's GPU
   server needs a CUDA 12 runtime (`libcudart.so.12`); the script finds one or stops (set
   `SP1_CUDA_LIB=<dir>` to choose it).
+- LambdaVM: `GPU=1 ./run build lambdavm` builds the CUDA-enabled standards executor.
+  The executor verifies the proof against the guest ELF and compares its committed output
+  with the bytes from execution. The guest library must match the executor's LambdaVM commit.
 
 `OPENVM_EXECUTOR_GIT` and `OPENVM_EXECUTOR_REV` build the OpenVM executor, and so its prover, from
 another OpenVM commit. The guest library keeps ere's pin, and the run's notes say that the
@@ -210,6 +219,7 @@ executor is not the pinned OpenVM.
 
 ```bash
 BACKEND=noere ACT4_MODE=full ./run eth-act-standards-tests openvm
+BACKEND=noere ACT4_MODE=full ACT4_JOBS=1 ./run eth-act-standards-tests lambdavm
 OPENVM_EXECUTOR_GIT=https://github.com/<owner>/openvm OPENVM_EXECUTOR_REV=<commit> \
   BACKEND=noere ACT4_MODE=full ./run eth-act-standards-tests openvm
 ```

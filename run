@@ -7,17 +7,17 @@ CMD=${1:-help}
 shift || true
 
 # run_eth_act_standards_tests [zkvm ...] — run the eth-act standards tests for the
-# given zkVMs, or for every zkVM with a zkvms/<zkvm>/standards/ platform (with
-# BACKEND=noere, every one but Pico, which runs only through ere).
+# given zkVMs, or for every zkVM with a zkvms/<zkvm>/standards/ platform that
+# supports the selected backend.
 run_eth_act_standards_tests() {
     local zkvms="$*" failed="" zkvm
     if [ -z "$zkvms" ]; then
         for dir in zkvms/*/standards/; do
             zkvm=$(basename "$(dirname "$dir")")
-            if [ "${BACKEND:-ere}" = "noere" ] && [ "$zkvm" = "pico" ]; then
-                echo "Skipping pico: it has no noere path"
-                continue
-            fi
+            case "${BACKEND:-ere}:$zkvm" in
+                noere:pico) echo "Skipping pico: it has no noere path"; continue ;;
+                ere:lambdavm) echo "Skipping lambdavm standards: they require BACKEND=noere"; continue ;;
+            esac
             zkvms="$zkvms $zkvm"
         done
     fi
@@ -116,9 +116,9 @@ Commands:
                             suites locally)
   eth-act-standards-tests [zkvm ...]
                             Run the eth-act standards tests (I/O, accelerators,
-                            memory operations; zisk, sp1, openvm, pico; through ere;
-                            BACKEND=noere runs this repository's executors and
-                            provers, by default execute only)
+                            memory operations; zisk, sp1, openvm, pico through ere;
+                            BACKEND=noere uses host executors and provers, including
+                            lambdavm but not pico, by default execute only)
   tests [zkvm ...]          Run both test suites
   all [zkvm ...]            Build + both test suites
   elfs <zkvm> [--force]     Generate ACT4 ELFs only (no zkVM binary, no test run)
@@ -139,7 +139,7 @@ Environment Variables:
                             with no history. A test name or group (io) selects
                             exactly that; another word is a glob (io-write-*)
                             or a substring (bls)
-  GPU=1                    Build/use GPU variants for Zisk proving
+  GPU=1                    Build/use GPU variants for ZisK and LambdaVM proving
 
 Examples:
   ./run build sp1
@@ -154,6 +154,8 @@ Examples:
   ACT4_MODE=execute ./run isa-tests zisk   # ISA tests without proving
   GPU=1 ./run build zisk                   # build with GPU support
   GPU=1 ./run isa-tests zisk               # use GPU for proving
+  GPU=1 ./run build lambdavm              # build the CUDA prover and standards executor
+  BACKEND=noere GPU=1 ACT4_MODE=full ./run tests lambdavm
   FORCE=1 ./run isa-tests zisk             # regenerate ISA test ELFs
 EOF
         ;;

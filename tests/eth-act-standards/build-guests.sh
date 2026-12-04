@@ -53,6 +53,11 @@ for f in /act4-config/"$ISA_CONFIG"/*; do
     *) cp "$f" "$DUT/" ;;
   esac
 done
+# Some guests use the ISA halt ABI but must also commit the C test verdict.
+if [ -f "$PLATFORM_DIR/rvmodel_macros.h" ]; then
+  mv "$DUT/rvmodel_macros.h" "$DUT/isa_rvmodel_macros.h"
+  cp "$PLATFORM_DIR/rvmodel_macros.h" "$DUT/"
+fi
 cp "$PLATFORM_DIR/test_config.yaml" "$DUT/"
 # The linker script is the zkVM's own, unchanged except for link.ld.patch when
 # the platform has one (Pico's needs none). A zkVM that publishes no linker

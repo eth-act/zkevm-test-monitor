@@ -16,6 +16,81 @@ else
   ZKVMS="$TARGETS"
 fi
 
+# Keep the caller's override separate from the arch discovered by other backends.
+LAMBDA_CUDA_ARCH="${CUDA_ARCH:-}"
+
+build_lambdavm() (
+  local repo="$1" commit="$2" arch="$LAMBDA_CUDA_ARCH" caps stage container=""
+  local cli=out/bin/lambdavm-binary adapter=out/bin/lambdavm-eth-act-standards-executor
+  local commit_file=out/commits/lambdavm.txt cuda_file=out/commits/lambdavm-cuda-arch.txt
+  local image=zkvm-lambdavm:latest lock_fd
+  local -a docker_args=()
+
+  if [ "${GPU:-}" = "1" ]; then
+    if [ -z "$arch" ]; then
+      caps=$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader 2>/dev/null) || caps=""
+      arch=${caps%%$'\n'*}
+    fi
+    if [[ "$arch" =~ ^[[:space:]]*([0-9]{1,2})\.([0-9])[[:space:]]*$ ]]; then
+      arch="sm_${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
+    elif [[ "$arch" =~ ^(sm_)?([0-9]{2,3})$ ]]; then
+      arch="sm_${BASH_REMATCH[2]}"
+    else
+      echo "  Error: LambdaVM needs a concrete CUDA target; set CUDA_ARCH=sm_120 for RTX 5090." >&2
+      exit 1
+    fi
+    docker_args+=(--build-arg BASE_IMAGE=nvidia/cuda:12.9.1-devel-ubuntu24.04
+                  --build-arg GPU=1 --build-arg "CUDA_ARCH=$arch")
+    echo "  GPU build targeting $arch"
+  else
+    arch=""
+  fi
+  if [ "${NO_CACHE:-}" = "1" ]; then
+    docker_args+=(--pull --no-cache)
+  fi
+
+  mkdir -p out/bin out/commits
+  exec {lock_fd}>out/commits/.lambdavm-build.lock
+  flock "$lock_fd"
+  stage=$(mktemp -d out/.lambdavm-build.XXXXXX)
+  trap 'status=$?
+    if [ -n "$container" ]; then docker rm "$container" >/dev/null 2>&1 || true; fi
+    rm -rf "$stage"
+    if [ "$status" -ne 0 ]; then rm -f "$cuda_file" "$commit_file" "$cli" "$adapter"; fi' EXIT
+
+  # Let Docker cache layers, not a local binary that may have another pin, mode,
+  # target arch or adapter source. Withdraw the old pair before rebuilding.
+  rm -f "$cuda_file" "$commit_file" "$cli" "$adapter"
+  docker build --build-arg "REPO_URL=$repo" --build-arg "COMMIT_HASH=$commit" \
+    "${docker_args[@]}" --cache-from "$image" --iidfile "$stage/image-id" \
+    -f zkvms/lambdavm/build.Dockerfile -t "$image" .
+
+  container=$(docker create "$(cat "$stage/image-id")")
+  docker cp "$container:/commit.txt" "$stage/commit.txt"
+  if [ "$(cat "$stage/commit.txt")" != "$commit" ]; then
+    echo "  Error: LambdaVM build did not use the configured commit $commit." >&2
+    exit 1
+  fi
+  if [ -n "$arch" ]; then
+    docker cp "$container:/lambdavm-cuda-arch.txt" "$stage/cuda-arch.txt"
+    if [ "$(cat "$stage/cuda-arch.txt")" != "$arch" ]; then
+      echo "  Error: LambdaVM build did not target $arch." >&2
+      exit 1
+    fi
+  fi
+  docker cp "$container:/usr/local/bin/lambdavm-binary" "$stage/cli"
+  docker cp "$container:/usr/local/bin/lambdavm-eth-act-standards-executor" "$stage/adapter"
+  chmod +x "$stage/cli" "$stage/adapter"
+
+  mv -T "$stage/cli" "$cli"
+  mv -T "$stage/adapter" "$adapter"
+  mv -T "$stage/commit.txt" "$commit_file"
+  if [ -n "$arch" ]; then
+    mv -T "$stage/cuda-arch.txt" "$cuda_file"
+  fi
+  echo "  ✅ Built lambdavm from ${commit:0:8}"
+)
+
 # Build each ZKVM
 for ZKVM in $ZKVMS; do
   echo "Building $ZKVM..."
@@ -24,6 +99,12 @@ for ZKVM in $ZKVMS; do
   # build (the noere path is not implemented for Pico).
   if [ "$ZKVM" = "pico" ]; then
     echo "  Skipping: pico runs only through ere, which needs no build"
+    continue
+  fi
+
+  if [ "$ZKVM" = "lambdavm" ]; then
+    build_lambdavm "$(jq -r '.zkvms.lambdavm.repo_url' config.json)" \
+      "$(jq -r '.zkvms.lambdavm.commit' config.json)"
     continue
   fi
 

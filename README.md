@@ -86,9 +86,9 @@ flowchart LR
   abnormal termination has no valid proof, so it is only executed. `BACKEND=noere` runs the
   suite on this repository's executors and provers instead, so it can test any zkVM commit or
   fork (`ACT4_MODE` defaults to `execute` there; `prove` and `full` prove on the GPU). `TESTS`
-  runs only some tests (see below). Each standards test image pins its own
-  zkVM version (the version that ere pins), independent of `config.json`. See
-  [`tests/eth-act-standards/README.md`](tests/eth-act-standards/README.md).
+  runs only some tests (see below). The ere-backed standards platforms pin the
+  versions that ere uses. LambdaVM runs only without ere, at the commit pinned
+  in `config.json`. See [`tests/eth-act-standards/README.md`](tests/eth-act-standards/README.md).
 - `./run eth-act-standards-tests <zkvm>` runs this pipeline. `./run tests <zkvm>` runs both
   pipelines.
 
@@ -133,6 +133,18 @@ TESTS=io-echo ./run eth-act-standards-tests sp1       # one standards test (no h
 TESTS="io bls" ./run eth-act-standards-tests openvm   # a group (io) and a pattern (bls)
 SP1_CUDA_LIB=<dir> ...                  # CUDA 12 runtime for SP1's GPU prover (found if unset)
 ```
+
+To run both LambdaVM suites with a CUDA-enabled prover:
+
+```bash
+GPU=1 ./run build lambdavm
+BACKEND=noere GPU=1 ACT4_MODE=full ACT4_JOBS=1 ./run tests lambdavm
+```
+
+The CUDA build targets the detected NVIDIA architecture (`CUDA_ARCH=sm_120`
+overrides it). Full ISA is execute-only. Standard ISA and standards proofs
+can use CUDA; execution, verification, small traces, and GPU fallbacks can
+still run on CPU.
 
 `TESTS` holds words separated by spaces or commas. A word that is a test name (`io-echo`) or a
 group (`io`, `accelerators`, `memory`) selects exactly that; any other word is a glob
