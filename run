@@ -97,6 +97,9 @@ http.server.HTTPServer(('0.0.0.0', 9586), H).serve_forever()
             if [ "$zkvm" = "zisk" ]; then
                 rm -f out/bin/cargo-zisk out/bin/cargo-zisk-cuda out/bin/libzisk_witness.so
                 rm -rf out/bin/zisk-lib
+            elif [ "$zkvm" = "lambdavm" ]; then
+                rm -f out/bin/lambdavm-eth-act-standards-executor \
+                    out/commits/lambdavm.txt out/commits/lambdavm-cuda-arch.txt
             fi
         done
         if [ "$TARGETS" = "all" ]; then
