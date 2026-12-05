@@ -35,7 +35,10 @@ def get_exec_sections(filepath: str) -> dict:
         readelf.stdout
     ):
         name, vaddr, off, size, flags = m.groups()
-        if 'X' in flags:
+        # The reference ABI marks fixed slots with exact instruction words.
+        # GAS emits them as .word, but they are neither ACT failure metadata
+        # nor available for replacement.
+        if 'X' in flags and name != '.text.zkvm_host':
             sections[name] = (int(vaddr, 16), int(off, 16), int(size, 16))
     return sections
 

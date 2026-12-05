@@ -1,7 +1,7 @@
 {
   "act4_commit": "6e8a45123f14cebfb3df151a0e7b849b4389b33b",
   "act4_version": "4.1.0",
-  "zkevm_standards_commit": "c41ac8c60da0a163191762367cee72c4fb172ad1",
+  "zkevm_standards_commit": "f09ebb573d9192aedd31d41b70a4641c4412d075",
   "zkvms": {
     "sp1": {
       "repo_url": "https://github.com/succinctlabs/sp1",
