@@ -128,6 +128,10 @@ fn main() {
         eprintln!("Selected {} tests", elfs.len() + statics.len());
     }
     suite::report_statics(&statics);
+    if elfs.is_empty() {
+        report(&cli, &[], &statics, || Ok(()));
+        return;
+    }
 
     // The ere path (`--zkvm ere-<zkvm>`, `--features ere`) runs the ELFs on the official
     // ere images. ere runs its own execute, prove and verify stages, so it is not a
@@ -228,10 +232,13 @@ fn report(
 
     let passed = entries.iter().filter(|e| e.case_result.verdict == "pass").count();
     let total = entries.len();
-    let failed = total - passed;
+    let failed = entries.iter().filter(|e| e.case_result.verdict == "fail").count();
+    let skipped = entries.iter().filter(|e| e.case_result.verdict == "not_tested").count();
 
     // Print summary
-    if failed == 0 {
+    if skipped > 0 {
+        println!("{passed}/{total} passed ({failed} failed, {skipped} not tested)");
+    } else if failed == 0 {
         println!("{passed}/{total} passed");
     } else {
         println!("{passed}/{total} passed ({failed} failed)");

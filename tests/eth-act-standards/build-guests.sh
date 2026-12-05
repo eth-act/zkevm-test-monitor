@@ -185,54 +185,55 @@ done
 
 fi
 
+# Record unavailable cases in the original group's manifest without building a
+# replacement guest. The reason accompanies the per-case verdict.
+record_not_tested() {
+  local group=$1 stem=$2 reason=$3
+  rm -f "$TESTS/rv64i/$group/$stem.c"
+  mkdir -p "$OUT/$group"
+  python3 - "$OUT/$group/static-results.json" "$group" "$stem" "$reason" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+path, group, name, reason = sys.argv[1:]
+path = Path(path)
+cases = json.loads(path.read_text()) if path.exists() else []
+cases.append(dict(name=name, group=group, passed=False, not_tested=True, detail=reason))
+path.write_text(json.dumps(cases, indent=2) + "\n")
+PY
+}
+
 # mem-link-<fn> checks that the library's strong <fn> wins symbol resolution
-# against a weak <fn> in the guest. Acceleration is optional: a library without
-# a strong <fn> does not accelerate <fn>, so the linking rule has nothing to
-# check, and mem-link-<fn> is built as a stub that passes (vacuously).
+# against a weak <fn> in the guest. Acceleration is optional.
 VENDOR_SYMS=$(riscv64-unknown-elf-nm -g --defined-only "$VENDOR_LIB")
 MEMOPS=""
 if group_selected "$GROUPS_LIST" memory; then MEMOPS="memcpy memmove memset memcmp"; fi
-VACUOUS=""
+MISSING_ACCEL=""
 for fn in $MEMOPS; do
   if ! grep -Eqx "[0-9a-f]+ T $fn" <<< "$VENDOR_SYMS"; then
-    echo "note: $(basename "$VENDOR_LIB") has no strong $fn, so mem-link-$fn passes vacuously"
-    VACUOUS="$VACUOUS $fn"
-    src="$TESTS/rv64i/memory/mem-link-$fn.c"
-    { sed -n '1,/END_TEST_CONFIG/p' "$src"
-      echo "/* The vendor library has no strong $fn: $fn is not accelerated, so the linking rule does not apply. */"
-      echo '#include "checks.h"'
-      echo 'int main(void) { rvtest_pass(); return 0; }'
-    } > "$src.stub" && mv "$src.stub" "$src"
+    MISSING_ACCEL="$MISSING_ACCEL $fn"
+    record_not_tested memory "mem-link-$fn" "The archive has no strong $fn acceleration symbol"
   fi
 done
 
 # The guard-stack-* guests access the bytes at and below the stack bottom, the
 # vendor's linker symbol that profile.json names (symbols.stack_bottom, the
-# macro LAYOUT_STACK_BOTTOM). Without one, the platform has no stack guard
-# region to test: they fail through print_error() (guard/guard.h), so they are
-# built without their expected abnormal termination.
-case " $LAYOUT_DEFINES " in
-  *" -DLAYOUT_STACK_BOTTOM="*) ;;
-  *)
-    echo "note: the platform declares no stack bottom, so the guard-stack-* tests fail"
-    rm -f "$TESTS/rv64i/guard"/guard-stack-*.outcome "$TESTS/rv64i/guard"/guard-stack-*.prove-failure
-    ;;
-esac
+# macro LAYOUT_STACK_BOTTOM). This requires a declared stack interval.
+if group_selected "$GROUPS_LIST" guard && [[ " $LAYOUT_DEFINES " != *" -DLAYOUT_STACK_BOTTOM="* ]]; then
+  for guest in "$TESTS/rv64i/guard"/guard-stack-*.c; do
+    record_not_tested guard "$(basename "$guest" .c)" "The profile declares no stack-bottom address"
+  done
+fi
 
 # The accelerator known-answer vectors are generated from pinned, sha256-checked
 # go-ethereum and execution-specs files (tools/accel_vector_sources.json) and
 # the extracted execution-specs pytest cases (tools/eest_pytest_vectors.json).
-# term-abort calls the standard's abort (Termination Semantics standard). A vendor
-# library without it would fail the link, so term-abort becomes a program that
-# finishes normally, and fails ("did not panic").
-if group_selected "$GROUPS_LIST" termination && ! grep -Eqx "[0-9a-f]+ T abort" <<< "$VENDOR_SYMS"; then
-  echo "note: $(basename "$VENDOR_LIB") has no abort, so term-abort fails"
-  src="$TESTS/rv64i/termination/term-abort.c"
-  { sed -n '1,/END_TEST_CONFIG/p' "$src"
-    echo "/* The vendor library has no abort: the program finishes normally, so the test fails. */"
-    echo '#include "termination.h"'
-    echo 'int main(void) { write_pass_marker(); return 0; }'
-  } > "$src.stub" && mv "$src.stub" "$src"
+# `abort` is not yet a required export. Record unavailable runtime coverage as
+# its own case without linking or running a substitute.
+if group_selected "$GROUPS_LIST" termination && ! grep -Eqx "[0-9a-f]+ [TW] abort" <<< "$VENDOR_SYMS"; then
+  echo "note: $(basename "$VENDOR_LIB") has no abort export; term-abort not tested"
+  record_not_tested termination term-abort "The vendor archive provides no abort runtime entry point"
 fi
 
 if group_selected "$GROUPS_LIST" accelerators; then
@@ -249,7 +250,7 @@ ELF_ROOT="$WORK/act/$ZKVM-eth-act-standards/elfs/rv64i"
 # (pass) or to the guest's decoy_<fn> (fail). Any other weak definition, such
 # as compiler-builtins', would copy correctly and let the test pass.
 for fn in $MEMOPS; do
-  case " $VACUOUS " in *" $fn "*) continue ;; esac
+  case " $MISSING_ACCEL " in *" $fn "*) continue ;; esac
   elf="$ELF_ROOT/memory/mem-link-$fn.elf"
   syms=$(riscv64-unknown-elf-nm "$elf")
   kind=$(awk -v s="$fn" '$3 == s { print $2 }' <<< "$syms")
@@ -269,7 +270,7 @@ for group in $GROUPS_LIST; do
     # cat, not cp: ACT's build cache may leave the ELFs as symlinks.
     cat "$elf" > "$OUT/$group/$name.elf"
     # From the test tree: the build drops some sidecars there (guard-stack-*).
-    for vector in input expected outcome prove-failure; do
+    for vector in input expected outcome prove-failure control; do
       if [ -f "$TESTS/rv64i/$group/$name.$vector" ]; then
         cp "$TESTS/rv64i/$group/$name.$vector" "$OUT/$group/$name.$vector"
       fi
@@ -320,7 +321,9 @@ EOF
     esac
     printf '%s\t%s\t%s\t%s\n' "$name" "$expected" "$reference" "$verdict" >> "$OUT/elf/reference-validation.tsv"
     if [ "$reference" != "$expected" ]; then
-      note=$(awk -v name="$name" '$1 == name && $2 ~ /^https:\/\/github.com\// { print }' "$HERE/reference-known-differences.txt")
+      note=$(awk -F '\t' -v name="$name" -v answer="$verdict" \
+        '$1 == name && $2 ~ /^https:\/\/github.com\// && $3 == answer { print }' \
+        "$HERE/reference-known-differences.txt")
       if [ -n "$note" ]; then
         echo "note: $name: expected $expected, reference $reference; $note"
       else

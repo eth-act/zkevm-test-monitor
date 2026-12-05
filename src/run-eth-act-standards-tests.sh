@@ -436,8 +436,12 @@ if [ "$ZKVM" = "reference" ]; then
 fi
 # Every ELF this run built and every static verdict must have a result.
 ELF_COUNT=$(find "$ELF_DIR" -name '*.elf' | wc -l)
-STATIC_RESULTS="$ELF_DIR/library/static-results.json"
-STATIC_COUNT=$(jq length "$STATIC_RESULTS")
+mapfile -d '' STATIC_RESULTS < <(find "$ELF_DIR" -name static-results.json -print0)
+STATIC_TESTS='[]'
+if (("${#STATIC_RESULTS[@]}")); then
+  STATIC_TESTS=$(jq -cs '[.[][] | .name]' "${STATIC_RESULTS[@]}")
+fi
+STATIC_COUNT=$(jq length <<< "$STATIC_TESTS")
 if ! python3 src/shared/verify-results.py "$ELF_DIR" "$RESULTS_FILE"; then
   echo "  Error: $(jq .total "$RESULTS_FILE") results for $ELF_COUNT ELFs and $STATIC_COUNT static verdicts; no history recorded"
   exit 3
@@ -448,8 +452,6 @@ fi
 # verdicts do not run, so the dashboard counts proving and verification over the
 # other tests.
 EXPECTED_FAILURES=$(find "$ELF_DIR" -name '*.outcome' -printf '%f\n' | sed 's/\.outcome$//' | sort | jq -R . | jq -sc .)
-STATIC_TESTS=$(jq -c '[.[].name]' "$STATIC_RESULTS")
-
 mkdir -p results/history
 HISTORY_FILE="results/history/${ZKVM}-eth-act-standards.json"
 ZKVM_COMMIT=$(head -c 8 "$COMMIT_FILE" 2>/dev/null || echo "unknown")

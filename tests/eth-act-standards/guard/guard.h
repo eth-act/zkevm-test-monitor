@@ -1,10 +1,8 @@
 /*
  * Shared helpers for the memory safety guard region tests.
  *
- * Each access is one byte, so it touches exactly one address. The address
- * comes from a volatile variable into the register of an inline lb or sb:
- * GCC -O2 replaces a load or store through a known null pointer with a trap
- * (-fisolate-erroneous-paths-dereference), not a memory access.
+ * Use volatile instructions, since GCC -O2 replaces a C load or store
+ * through a known null pointer with a trap, not a memory access.
  *
  * An access to a guard region must terminate the guest abnormally (.outcome:
  * fail, with any code). If the access completes, the guest calls
@@ -29,6 +27,16 @@ static inline void guard_sb(uintptr_t addr) {
     volatile uintptr_t a = addr;
     uintptr_t p = a;
     __asm__ volatile("sb %0, 0(%1)" : : "r"(0xa5), "r"(p) : "memory");
+}
+
+static inline uint64_t guard_ld(uintptr_t addr) {
+    uint64_t value;
+    __asm__ volatile("ld %0, 0(%1)" : "=r"(value) : "r"(addr) : "memory");
+    return value;
+}
+
+static inline void guard_sd(uintptr_t addr, uint64_t value) {
+    __asm__ volatile("sd %0, 0(%1)" : : "r"(value), "r"(addr) : "memory");
 }
 
 /*

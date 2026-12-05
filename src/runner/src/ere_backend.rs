@@ -541,6 +541,13 @@ fn setup_termination(kind: zkVMKind, err: &anyhow::Error) -> Termination {
         (zkVMKind::SP1, Some(message))
             if message.starts_with("Failed to setup ELF: failed to disassemble program: invalid entrypoint, entry: ") =>
                 Termination::Rejected,
+        // These exact parser rejections were paired with successful elf-image
+        // controls on the pinned ere 4d213211 images. Do not extend them to
+        // generic decoder, transpiler or initialization failures.
+        (zkVMKind::OpenVM, Some("Decode elf failed: Not a 64-bit ELF"))
+        | (zkVMKind::Pico, Some("Initialize prover failed: invalid ELF: must be executable"))
+        | (zkVMKind::Zisk, Some("ROM transpilation failed: ELF type is 0x3, expected ET_EXEC (statically linked executable)")) =>
+            Termination::Rejected,
         _ => Termination::HostError,
     }
 }
@@ -637,6 +644,19 @@ mod tests {
         let timeout = EreError::Timeout { timeout: Duration::from_secs(1) }.into();
         assert_eq!(setup_termination(kind, &timeout), Termination::HostError);
         assert_eq!(setup_termination(kind, &anyhow!("docker: no such image")), Termination::HostError);
+        let transpile = EreError::zkVM("Transpile elf failed: RVR returned an error".into()).into();
+        assert_eq!(setup_termination(zkVMKind::OpenVM, &transpile), Termination::HostError);
+        for (kind, message) in [
+            (zkVMKind::OpenVM, "Decode elf failed: Not a 64-bit ELF"),
+            (zkVMKind::Pico, "Initialize prover failed: invalid ELF: must be executable"),
+            (zkVMKind::Zisk, "ROM transpilation failed: ELF type is 0x3, expected ET_EXEC (statically linked executable)"),
+        ] {
+            let rejection = EreError::zkVM(message.into()).into();
+            assert_eq!(setup_termination(kind, &rejection), Termination::Rejected);
+            assert_eq!(setup_termination(zkVMKind::SP1, &rejection), Termination::HostError);
+            let generic = EreError::zkVM(format!("{message}: host failure").into()).into();
+            assert_eq!(setup_termination(kind, &generic), Termination::HostError);
+        }
     }
 
     fn backend(kind: &str, standards: bool) -> EreBackend {

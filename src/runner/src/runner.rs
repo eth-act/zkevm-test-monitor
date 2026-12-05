@@ -61,6 +61,8 @@ pub struct StaticVerdict {
     pub name: String,
     pub group: String,
     pub passed: bool,
+    #[serde(default)]
+    pub not_tested: bool,
     pub detail: Option<String>,
 }
 
@@ -458,7 +460,8 @@ pub fn run_host_errors(runs: &[(PathBuf, RunResult)]) -> usize {
 /// Print the static verdicts to stderr, like the progress of a run.
 pub fn report_statics(statics: &[StaticVerdict]) {
     for verdict in statics {
-        let status = if verdict.passed { "PASS" } else { "FAIL" };
+        let status = if verdict.not_tested { "NOT TESTED" }
+            else if verdict.passed { "PASS" } else { "FAIL" };
         match &verdict.detail {
             Some(detail) => eprintln!("  [static] {status} {} ({detail})", verdict.name),
             None => eprintln!("  [static] {status} {}", verdict.name),
