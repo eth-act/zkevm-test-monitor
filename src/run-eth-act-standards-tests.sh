@@ -13,8 +13,8 @@
 #    - BACKEND=noere: on the host executor from step 1, without ere.
 #      ACT4_MODE=execute|prove|full (default: execute). Proving runs on an NVIDIA
 #      GPU with the zkVM's prover: OpenVM's standards executor (built for the GPU
-#      here), sp1-prover, or cargo-zisk-cuda (GPU=1 ./run build zisk). Pico has
-#      no noere path: it runs only through ere.
+#      here), sp1-prover, cargo-zisk-cuda, or the CUDA LambdaVM standards executor.
+#      Pico runs only through ere; LambdaVM runs only without ere.
 # TESTS="<word> ..." runs only the selected tests and records no history. A word
 # that is a test name (io-echo) or a group (io, accelerators, memory) selects
 # exactly that; any other word is a glob (io-write-*) or a substring (bls) of the
@@ -69,6 +69,30 @@ BUILD_ARGS=()
 COMMIT_FILE="out/commits/${ZKVM}.txt"
 NOTES=""
 case "$ZKVM" in
+  lambdavm)
+    if [ "$BACKEND_KIND" != "noere" ]; then
+      echo "  Error: LambdaVM standards tests require BACKEND=noere."
+      exit 1
+    fi
+    EXECUTOR_ARG="--io-executor"
+    EMULATOR="out/bin/lambdavm-eth-act-standards-executor"
+    VENDOR_LIB="/opt/lambdavm/lib/libzkevm.a"
+    VENDOR_LD=""
+    IMAGE_COMMIT_FILES="/lambdavm-commit.txt:vendor-commit.txt"
+    COMMIT_FILE="$ELF_DIR/vendor-commit.txt"
+    BUILD_ARGS=(
+      --build-arg "REPO_URL=$(jq -r '.zkvms.lambdavm.repo_url' config.json)"
+      --build-arg "STANDARDS_COMMIT=$(jq -r .zkevm_standards_commit config.json)"
+    )
+    NOTES="LambdaVM's own guest I/O, Keccak and DMA memory operations, via a monitor C adapter (software memcmp). Unsupported accelerators return an error; no software crypto substitutes."
+    if [ -n "$NOERE_PROVE" ]; then
+      if ! CUDA_TARGET=$(lambdavm_cuda_arch); then
+        echo "  Error: build LambdaVM with GPU=1 ./run build lambdavm before proving."
+        exit 1
+      fi
+      NOTES="$NOTES CUDA-enabled prover ($CUDA_TARGET); upstream may fall back to CPU."
+    fi
+    ;;
   zisk)
     EXECUTOR_ARG="--binary"
     EMULATOR="out/bin/zisk-eth-act-standards-emu"
@@ -224,11 +248,17 @@ docker run --rm --entrypoint bash \
 for entry in $IMAGE_COMMIT_FILES; do
   docker run --rm --entrypoint cat "$IMAGE" "${entry%%:*}" > "$ELF_DIR/${entry#*:}"
 done
-# A noere prover from ./run build must be the zkVM version that runs the tests:
-# build.sh records the commit in out/commits/<zkvm>.txt once every binary it built
-# is in out/bin, and it removes optional binaries it could not extract, so a
-# prover from an older build cannot pass this check.
-if [ -n "$NOERE_PROVE" ] && [ "$ZKVM" != "openvm" ]; then
+# Host binaries must match the guest library when they come from ./run build,
+# including LambdaVM execute mode (its standards executor also comes from there).
+if [ "$ZKVM" = "lambdavm" ]; then
+  BUILT_COMMIT=$(cat "out/commits/${ZKVM}.txt" 2>/dev/null || echo none)
+  GUEST_COMMIT=$(cat "$COMMIT_FILE")
+  if [ "$BUILT_COMMIT" != "$GUEST_COMMIT" ]; then
+    echo "  Error: LambdaVM executor $BUILT_COMMIT does not match guest library $GUEST_COMMIT."
+    echo "  Run './run build lambdavm' first (GPU=1 for proving)."
+    exit 1
+  fi
+elif [ -n "$NOERE_PROVE" ] && [ "$ZKVM" != "openvm" ]; then
   BUILT_COMMIT=$(head -c 8 "out/commits/${ZKVM}.txt" 2> /dev/null || echo none)
   if [ "$BUILT_COMMIT" != "$(head -c 8 "$COMMIT_FILE")" ]; then
     echo "  Error: the $ZKVM prover in out/bin is from $BUILT_COMMIT, but the tests run $(head -c 8 "$COMMIT_FILE")."

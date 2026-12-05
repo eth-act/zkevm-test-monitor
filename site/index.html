@@ -104,8 +104,9 @@
     function execPassedCount(run) {
         if (!run) return null;
         if (Array.isArray(run.passed)) {
-            // Execution passed = passed + prove_failed + verify_failed (all executed OK)
-            return run.passed.length + (run.prove_failed?.length || 0) + (run.verify_failed?.length || 0);
+            // These tests executed successfully even if a proof stage did not pass.
+            return run.passed.length + (run.prove_failed?.length || 0)
+                + (run.prove_incomplete?.length || 0) + (run.verify_failed?.length || 0);
         }
         return run.passed;
     }
@@ -117,7 +118,7 @@
         const skip = new Set(run.expected_failures || []);
         const count = list => (Array.isArray(list) ? list : []).filter(n => !skip.has(n)).length;
         const total = run.total - skip.size;
-        const proved = total - count(run.failed) - count(run.prove_failed);
+        const proved = total - count(run.failed) - count(run.prove_failed) - count(run.prove_incomplete);
         return { prove: proved, verify: proved - count(run.verify_failed), total };
     }
 

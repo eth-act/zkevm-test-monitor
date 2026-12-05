@@ -83,7 +83,6 @@ process_results() {
 
     TOTAL=$(jq '.total' "$SUMMARY_FILE")
     PASSED_COUNT=$(jq '.passed' "$SUMMARY_FILE")
-    FAILED_COUNT=$(jq '.failed' "$SUMMARY_FILE")
 
     # Read per-test arrays from results file (new compact format)
     if [ -f "$RESULTS_FILE" ]; then
@@ -101,7 +100,7 @@ process_results() {
     # Check if proving was attempted (summary has "proved" field)
     HAS_PROVING=$(jq 'if .proved != null then true else false end' "$SUMMARY_FILE")
 
-    if [ "$FAILED_COUNT" -eq 0 ]; then
+    if [ "$PASSED_COUNT" -eq "$TOTAL" ]; then
       STATUS_EMOJI="+"
     else
       STATUS_EMOJI="x"
@@ -350,16 +349,25 @@ run_sp1_split_pipeline() {
 run_lambdavm_split_pipeline() {
   local ZKVM=lambdavm
   local ELF_DIR="out/${ZKVM}/elfs"
-  local DOCKER_DIR="zkvms/${ZKVM}"
 
   # Test mode: execute (emulate only), prove (emulate + prove), or full
   # (emulate + prove + verify, default). Set via ACT4_MODE env var.
   local MODE="${ACT4_MODE:-full}"
 
-  # A single binary (the lambdavm cli) handles execute, prove, and verify.
-  if [ ! -f "out/bin/lambdavm-binary" ]; then
-    echo "  Error: out/bin/lambdavm-binary not found. Run './run build lambdavm' first."
+  if [ ! -x "out/bin/lambdavm-binary" ] ||
+     [ "$(cat out/commits/lambdavm.txt 2>/dev/null)" != "$(jq -r '.zkvms.lambdavm.commit' config.json)" ]; then
+    echo "  Error: LambdaVM is not built at the configured commit. Run './run build lambdavm' first."
     return 1
+  fi
+
+  local CUDA_TARGET NOTES=""
+  if [ "$MODE" != "execute" ]; then
+    if CUDA_TARGET=$(lambdavm_cuda_arch); then
+      NOTES="CUDA-enabled ISA prover ($CUDA_TARGET); upstream may fall back to CPU."
+    elif [ "${GPU:-}" = "1" ]; then
+      echo "  Error: GPU requested but LambdaVM has no CUDA build. Run 'GPU=1 ./run build lambdavm' first."
+      return 1
+    fi
   fi
 
   generate_act4_elfs "$ZKVM" "$ELF_DIR" || return 1
@@ -374,43 +382,34 @@ run_lambdavm_split_pipeline() {
     }
   fi
 
-  mkdir -p "out/${ZKVM}"
+  local RESULTS_DIR="out/${ZKVM}"
+  mkdir -p "$RESULTS_DIR"
 
-  # Determine job count for runner
-  local RUNNER_JOBS=""
-  if [ -n "${ACT4_JOBS:-}" ]; then
-    RUNNER_JOBS="-j ${ACT4_JOBS}"
-  elif [ -n "${JOBS:-}" ]; then
-    RUNNER_JOBS="-j ${JOBS}"
-  fi
+  local kind suite label status
+  local jobs="${ACT4_JOBS:-${JOBS:-}}"
+  local -a runner_args=()
+  if [ -n "$jobs" ]; then runner_args=(-j "$jobs"); fi
+  for kind in native target; do
+    case "$kind" in
+      native) suite=act4-full; label=full-isa ;;
+      target) suite=act4-standard; label=standard-isa ;;
+    esac
 
-  # Run native suite (execute-only)
-  if [ -d "$ELF_DIR/native" ]; then
-    echo "Running $ZKVM native suite (mode: execute)..."
+    # A host error or a missing output must not turn a previous run into fresh history.
+    rm -f "$RESULTS_DIR"/{summary,results,details}-act4-"$label".json
+    status=0
     "$RUNNER" \
       --zkvm lambdavm --binary out/bin/lambdavm-binary \
-      --elf-dir "$ELF_DIR/native" \
-      --output-dir "out/${ZKVM}" \
-      --suite act4-full \
-      --label full-isa \
-      --mode execute \
-      $RUNNER_JOBS || true
-  fi
+      --elf-dir "$ELF_DIR/$kind" --output-dir "$RESULTS_DIR" \
+      --suite "$suite" --label "$label" --mode "$MODE" \
+      "${runner_args[@]}" || status=$?
+    if [ "$status" -gt 1 ] || [ ! -s "$RESULTS_DIR/results-act4-$label.json" ]; then
+      echo "  Error: LambdaVM $suite did not produce valid results (runner exit $status)."
+      return 1
+    fi
+  done
 
-  # Run target suite — uses requested mode (execute/prove/full)
-  if [ -d "$ELF_DIR/target" ]; then
-    echo "Running $ZKVM target suite (mode: $MODE)..."
-    "$RUNNER" \
-      --zkvm lambdavm --binary out/bin/lambdavm-binary \
-      --elf-dir "$ELF_DIR/target" \
-      --output-dir "out/${ZKVM}" \
-      --suite act4-standard \
-      --label standard-isa \
-      --mode "$MODE" \
-      $RUNNER_JOBS || true
-  fi
-
-  process_results "$ZKVM"
+  process_results "$ZKVM" "$NOTES"
 }
 
 # run_openvm_split_pipeline — ELF generation in Docker, GPU execution + proving on host.
@@ -576,7 +575,7 @@ for ZKVM in $ZKVMS; do
   elif [ "$ZKVM" = "zisk" ]; then
     run_zisk_split_pipeline || true
   elif [ "$ZKVM" = "lambdavm" ]; then
-    run_lambdavm_split_pipeline || true
+    run_lambdavm_split_pipeline || { [ "$TARGETS" = "all" ] || exit 1; }
   elif [ "$ZKVM" = "sp1" ]; then
     run_sp1_split_pipeline || true
   elif [ "$ZKVM" = "openvm" ]; then

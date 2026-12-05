@@ -157,7 +157,8 @@
     function execPassedCount(run) {
         if (!run) return null;
         if (Array.isArray(run.passed)) {
-            return run.passed.length + (run.prove_failed?.length || 0) + (run.verify_failed?.length || 0);
+            return run.passed.length + (run.prove_failed?.length || 0)
+                + (run.prove_incomplete?.length || 0) + (run.verify_failed?.length || 0);
         }
         return run.passed;
     }
@@ -169,7 +170,7 @@
         const skip = new Set(run.expected_failures || []);
         const count = list => (Array.isArray(list) ? list : []).filter(n => !skip.has(n)).length;
         const total = run.total - skip.size;
-        const proved = total - count(run.failed) - count(run.prove_failed);
+        const proved = total - count(run.failed) - count(run.prove_failed) - count(run.prove_incomplete);
         return { prove: proved, verify: proved - count(run.verify_failed), total };
     }
 
@@ -270,12 +271,14 @@
         const passed = new Set(run.passed || []);
         const failed = new Set(run.failed || []);
         const proveFailed = new Set(run.prove_failed || []);
+        const proveIncomplete = new Set(run.prove_incomplete || []);
         const details = run.details || {};
         const staged = !!run.has_proving;
         const badge = (cls, text) => `<span class="badge badge-${cls}">${text}</span>`;
-        // Execute, prove and verify badges of a failed test.
+        // Execute, prove and verify badges for tests that did not fully pass.
         const stages = n => failed.has(n) ? [badge('fail', 'fail'), badge('skip', 'skip'), badge('skip', 'skip')]
             : proveFailed.has(n) ? [badge('success', 'pass'), badge('fail', 'fail'), badge('skip', 'skip')]
+            : proveIncomplete.has(n) ? [badge('success', 'pass'), badge('skip', 'incomplete'), badge('skip', 'skip')]
             : [badge('success', 'pass'), badge('success', 'pass'), badge('fail', 'fail')];
         return STANDARDS_GROUPS.map(([group, label]) => {
             const tests = Object.keys(run.groups).filter(n => run.groups[n] === group).sort();

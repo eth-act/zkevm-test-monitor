@@ -28,9 +28,8 @@ struct Cli {
     #[arg(long)]
     binary: Option<PathBuf>,
 
-    /// Path to an eth-act standards executor, which runs a guest with I/O,
-    /// instead of --binary (openvm: openvm-eth-act-standards-executor; sp1:
-    /// sp1-eth-act-standards-executor).
+    /// Path to an eth-act standards executor instead of --binary for LambdaVM,
+    /// OpenVM or SP1. The executor feeds input and reads public output.
     #[arg(long)]
     io_executor: Option<PathBuf>,
 
@@ -84,8 +83,8 @@ struct Cli {
     #[arg(long)]
     witness_lib: Option<PathBuf>,
 
-    /// Enable GPU acceleration (openvm and sp1 proving; zisk uses the GPU
-    /// when cargo-zisk is a cuda build).
+    /// Enable GPU proving in OpenVM and SP1. LambdaVM and ZisK use CUDA when
+    /// the prover binary is built with CUDA support.
     #[arg(long)]
     gpu: bool,
 

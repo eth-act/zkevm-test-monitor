@@ -22,3 +22,11 @@ add_sp1_cuda_runtime() {
   export LD_LIBRARY_PATH="${CUDA_LIB}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   echo "  CUDA runtime for sp1-gpu-server: $CUDA_LIB"
 }
+
+# The build writes this only after extracting both CUDA-enabled executables.
+lambdavm_cuda_arch() {
+  local arch
+  arch=$(cat out/commits/lambdavm-cuda-arch.txt 2>/dev/null) || return 1
+  [[ "$arch" =~ ^sm_[0-9]+[a-z]?$ ]] || return 1
+  printf '%s\n' "$arch"
+}
