@@ -637,6 +637,8 @@ mod tests {
         let timeout = EreError::Timeout { timeout: Duration::from_secs(1) }.into();
         assert_eq!(setup_termination(kind, &timeout), Termination::HostError);
         assert_eq!(setup_termination(kind, &anyhow!("docker: no such image")), Termination::HostError);
+        let transpile = EreError::zkVM("Transpile elf failed: RVR returned an error".into()).into();
+        assert_eq!(setup_termination(zkVMKind::OpenVM, &transpile), Termination::HostError);
     }
 
     fn backend(kind: &str, standards: bool) -> EreBackend {
