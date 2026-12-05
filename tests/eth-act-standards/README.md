@@ -263,6 +263,7 @@ check to `library/static-results.json`, with the requirement IDs of the check
 | Check | Clause | Method |
 |---|---|---|
 | `lib-archive` | "Each zkVM vendor must provide a static library (`.a` archive) targeting their zkVM." | an `ar` archive whose ELF members are all RISC-V ELF64 objects |
+| `lib-exports` | the library provides `_start`, the I/O functions, and the accelerator functions | the required names from the pinned headers and `_start` are defined global or weak symbols in the archive's RISC-V objects; undefined references do not count |
 | `lib-linker-script` | "The vendor must supply a linker script alongside the static library." | the zkVM's platform names a linker script (`VENDOR_LD` in `src/run-eth-act-standards-tests.sh`) |
 | `lib-script-phdrs` | "Using a `PHDRS` declaration, ..." | the script has a `PHDRS` declaration |
 | `lib-entry`, `lib-entry-lld` | "The linker script must set the ELF entry point to `_start`." | in every runtime ELF of the linker, `e_entry` is the address of `_start` |
@@ -282,9 +283,6 @@ proving and verification over the other tests (`static_tests` in the history).
 
 These clauses have no static check here:
 
-- `_start`, `read_input`, `write_output` and the accelerator functions in the library: every
-  guest links them, so a missing one fails its link. `term-main-nonzero` (`_start`), `io-echo`
-  (the I/O functions) and `accel-keccak256` (an accelerator) name them (LIB2–LIB4) in `.req`.
 - A non-zero return from `main`: the termination tests cover it.
 - The behavior of `read_input` and of the accelerators: the `io` and `accelerators` groups test
   it. The runtime guests call `write_output` from `main`.

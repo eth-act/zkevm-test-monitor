@@ -32,6 +32,7 @@ CASES = {
     "io-read-no-side-effects": (pattern(65536 + 5), None),
     "io-echo": (pattern(37), pattern(37)),
     "io-read-after-write": (pattern(40), pattern(16) + pattern(40)),
+    "io-repeated": (b"A\0B", b"A\0\0B"),
     "io-write-split": (None, pattern(64)),
     "io-write-byte-at-a-time": (None, pattern(64)),
     "io-write-zero-length": (None, pattern(10)),
@@ -55,7 +56,7 @@ def main():
     for name, (data_in, data_out) in CASES.items():
         if not (out / f"{name}.elf").exists():
             sys.exit(f"write_io_vectors.py: no ELF for {name} in {out}")
-        if name.startswith(("io-write-", "io-echo", "io-read-after-write")) and data_out is None:
+        if name.startswith(("io-write-", "io-echo", "io-read-after-write", "io-repeated")) and data_out is None:
             sys.exit(f"write_io_vectors.py: {name} writes output but has no expected output")
         if data_in is not None:
             (out / f"{name}.input").write_bytes(data_in)
