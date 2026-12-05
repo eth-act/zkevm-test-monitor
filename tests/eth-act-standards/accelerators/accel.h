@@ -53,11 +53,15 @@ static inline bool accel_verdict_ok(int expect, zkvm_status status, bool verifie
 
 /* CHECK_OUTPUT with the step numbers moved up by `base`. */
 #define CHECK_OUTPUT_AT(i, base, status, out, want, len)                    \
+    CHECK_OUTPUT_CASE(i, i, base, status, out, want, len)
+
+/* Sharded tables have a local row index but report the original case ID. */
+#define CHECK_OUTPUT_CASE(i, source_i, base, status, out, want, len)        \
     do {                                                                    \
-        CHECK_LABEL(CASE_ID(i, (base) + STEP_STATUS), cases[i].label,       \
+        CHECK_LABEL(CASE_ID(source_i, (base) + STEP_STATUS), cases[i].label, \
                     accel_status_ok(cases[i].expect, status));              \
         if (cases[i].expect == EXPECT_OK) {                                 \
-            CHECK_LABEL(CASE_ID(i, (base) + STEP_OUTPUT), cases[i].label,   \
+            CHECK_LABEL(CASE_ID(source_i, (base) + STEP_OUTPUT), cases[i].label, \
                         test_bytes_eq(out, want, len));                       \
         }                                                                   \
     } while (0)
