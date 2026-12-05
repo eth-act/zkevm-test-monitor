@@ -53,7 +53,6 @@ import re
 import struct
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
@@ -209,23 +208,27 @@ def check_reference(elfs, zkvm_run, profile, out, flag):
     if not elfs:
         return ["no guest ELF was built"]
     failures = []
-    with tempfile.TemporaryDirectory() as work:
-        resolved = Path(work) / "profile.json"
-        for elf in elfs:
-            name = elf.relative_to(out)
-            resolve = subprocess.run([sys.executable, str(Path(__file__).with_name("resolve_profile.py")),
-                                      str(profile), str(elf), str(resolved)], capture_output=True, text=True)
-            if resolve.returncode != 0:
-                failures.append(f"{name}: {(resolve.stderr or resolve.stdout).strip()}")
-                continue
-            run = subprocess.run([str(zkvm_run), flag, str(resolved), str(elf)], capture_output=True, text=True)
-            answer = run.stdout.strip()
-            if run.returncode == 0 and answer == "OK":
-                continue
-            if (run.returncode, answer.split(" ")[0]) in ((2, "REJECT"), (3, "UNDECODABLE")):
-                failures.append(f"{name}: {answer}")
-            else:
-                sys.exit(f"error: zkvm-run {flag} {elf}: exit {run.returncode}: {answer or run.stderr.strip()}")
+    for elf in elfs:
+        name = elf.relative_to(out)
+        prefix = out / "reference-static" / name
+        prefix.parent.mkdir(parents=True, exist_ok=True)
+        resolved = prefix.with_suffix(".resolved-profile.json")
+        resolve = subprocess.run([sys.executable, str(Path(__file__).with_name("resolve_profile.py")),
+                                  str(profile), str(elf), str(resolved)], capture_output=True, text=True)
+        if resolve.returncode != 0:
+            detail = (resolve.stderr or resolve.stdout).strip()
+            prefix.with_suffix(".profile.stderr").write_text(resolve.stderr)
+            sys.exit(f"error: profile resolution for {name}: {detail}")
+        run = subprocess.run([str(zkvm_run), flag, str(resolved), str(elf)], capture_output=True, text=True)
+        prefix.with_suffix(f".{flag[2:]}.stderr").write_text(run.stderr)
+        prefix.with_suffix(f".{flag[2:]}.stdout").write_text(run.stdout)
+        answer = run.stdout.strip()
+        if run.returncode == 0 and answer == "OK":
+            continue
+        if (run.returncode, answer.split(" ")[0]) in ((2, "REJECT"), (3, "UNDECODABLE")):
+            failures.append(f"{name}: {answer}")
+        else:
+            sys.exit(f"error: zkvm-run {flag} {elf}: exit {run.returncode}: {answer or run.stderr.strip()}")
     return failures
 
 
@@ -337,36 +340,45 @@ def main():
     parser.add_argument("--library", required=True)
     parser.add_argument("--standards-dir", type=Path, required=True, help="directory containing the pinned standards")
     parser.add_argument("--linker-script")
-    parser.add_argument("--probe-object", required=True)
+    parser.add_argument("--probe-object")
+    parser.add_argument("--library-link-dir", type=Path, help="runtime link artifacts for library checks")
+    parser.add_argument("--runtime-only", action="store_true", help="report only selected runtime link errors")
     parser.add_argument("--zkvm-run", type=Path, help="the zkVM reference's zkvm-run")
     parser.add_argument("--profile", type=Path, help="the zkVM's profile.json")
     parser.add_argument("out", type=Path)
     args = parser.parse_args()
     if (args.zkvm_run is None) != (args.profile is None):
         parser.error("--zkvm-run and --profile go together")
-    try:
-        exports = required_exports(args.standards_dir)
-    except (OSError, ValueError) as error:
-        parser.error(str(error))
-
-    check_probe_object(args.probe_object)
+    if not args.runtime_only:
+        try:
+            exports = required_exports(args.standards_dir)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        if not args.probe_object:
+            parser.error("--probe-object is required for library checks")
+        check_probe_object(args.probe_object)
     requirements, covered = requirement_lists()
     script = args.linker_script
     no_script = ["the zkVM supplies no linker script"]
 
-    archive_failures, export_failures = check_archive(args.library, exports)
-    results = [
-        verdict("lib-archive", archive_failures),
-        verdict("lib-exports", export_failures),
-        verdict("lib-linker-script", [] if script else no_script),
-        verdict("lib-script-phdrs", check_phdrs(script) if script else no_script),
-    ]
+    results = []
+    if not args.runtime_only:
+        archive_failures, export_failures = check_archive(args.library, exports)
+        results = [
+            verdict("lib-archive", archive_failures),
+            verdict("lib-exports", export_failures),
+            verdict("lib-linker-script", [] if script else no_script),
+            verdict("lib-script-phdrs", check_phdrs(script) if script else no_script),
+        ]
     for linker, group, suffix in LINKERS:
         elfs = []
         for path in sorted((args.out / group).glob("*.link-error")):
             name = path.name.removesuffix(".link-error")
             results.append(verdict(name, [f"does not link with {linker}: {link_failure(path)}"], group))
-        for path in sorted((args.out / group).glob("*.elf")):
+        if args.runtime_only:
+            continue
+        link_dir = args.library_link_dir or args.out
+        for path in sorted((link_dir / group).glob("*.elf")):
             elfs.append((path, Elf(path)))
         probe = args.out / "library" / f"rt-segments{suffix}.probe"
         results += [
