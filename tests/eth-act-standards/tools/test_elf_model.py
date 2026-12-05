@@ -70,6 +70,11 @@ class ElfBoundsTests(unittest.TestCase):
             elf.write_bytes(elf.read_bytes()[:64 + 56 * 2])
             self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
             make_elf(elf, sections=False)
+            elf.write_bytes(elf.read_bytes()[:0x11f])
+            truncated = subprocess.run(command, capture_output=True)
+            self.assertNotEqual(truncated.returncode, 0)
+            self.assertIn(b"truncated PT_LOAD payload", truncated.stderr)
+            make_elf(elf, sections=False)
             profile.write_text('{"address_space": {"base": 0, "size": -1}}')
             self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
 

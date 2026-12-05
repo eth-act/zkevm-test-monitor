@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import os
 import struct
 
 from static_checks import Elf, PT_LOAD
@@ -28,7 +29,7 @@ def inspect(profile, elf):
     segments = Elf(elf, sections=False).segments
     with elf.open("rb") as file:
         digest = hashlib.file_digest(file, "sha256").hexdigest()
-        length = file.tell()
+        length = os.fstat(file.fileno()).st_size
     loads = []
     for index, (kind, flags, offset, vma, _, filesz, memsz, _) in enumerate(segments):
         if kind != PT_LOAD:
