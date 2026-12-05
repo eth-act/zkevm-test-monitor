@@ -38,7 +38,9 @@ GROUPS_LIST="io accelerators memory termination elf layout guard"
 # A platform without a memory profile (Pico) has no elf and layout groups, and
 # no stack bottom for the guard group.
 ELF_EXEC_PERM=""
-if [ -f "$PLATFORM_DIR/profile.json" ]; then
+if [ "${G2_MSM_SHARDS:-0}" = 1 ]; then
+  GROUPS_LIST=accelerators
+elif [ -f "$PLATFORM_DIR/profile.json" ]; then
   ELF_EXEC_PERM=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["exec_perm"])' "$PLATFORM_DIR/profile.json")
   case "$ELF_EXEC_PERM" in
     x | rx) ;;
@@ -152,81 +154,92 @@ if grep -q csrr "$TESTS/env/c_test_start.S"; then
   echo "error: ACT's c_test_start.S has a CSR access that the rv64im_zicclsm build cannot assemble" >&2
   exit 1
 fi
-for group in $GROUPS_LIST; do
-  cp -r "$HERE/$group" "$TESTS/rv64i/$group"
-done
-# elf-text-data keeps data in the executable segment, which only a PF_X | PF_R
-# zkVM allows.
-if [ "$ELF_EXEC_PERM" = x ]; then
-  rm "$TESTS/rv64i/elf/elf-text-data.c"
-fi
-# The vendored optimized-routines tests sweep lengths up to LEN = 250000, which
-# is billions of guest instructions per test. Build them with a smaller LEN.
-AOR_LEN=1024
-for f in "$TESTS/rv64i/memory/optimized-routines"/mem*.c; do
-  if ! grep -qx '#define LEN 250000' "$f"; then
-    echo "error: $f has no '#define LEN 250000' to replace" >&2
-    exit 1
-  fi
-  sed -i "s/^#define LEN 250000\$/#define LEN $AOR_LEN/" "$f"
-done
-
-# mem-link-<fn> checks that the library's strong <fn> wins symbol resolution
-# against a weak <fn> in the guest. Acceleration is optional: a library without
-# a strong <fn> does not accelerate <fn>, so the linking rule has nothing to
-# check, and mem-link-<fn> is built as a stub that passes (vacuously).
-VENDOR_SYMS=$(riscv64-unknown-elf-nm -g --defined-only "$VENDOR_LIB")
-MEMOPS="memcpy memmove memset memcmp"
-VACUOUS=""
-for fn in $MEMOPS; do
-  if ! grep -Eqx "[0-9a-f]+ T $fn" <<< "$VENDOR_SYMS"; then
-    echo "note: $(basename "$VENDOR_LIB") has no strong $fn, so mem-link-$fn passes vacuously"
-    VACUOUS="$VACUOUS $fn"
-    src="$TESTS/rv64i/memory/mem-link-$fn.c"
-    { sed -n '1,/END_TEST_CONFIG/p' "$src"
-      echo "/* The vendor library has no strong $fn: $fn is not accelerated, so the linking rule does not apply. */"
-      echo '#include "checks.h"'
-      echo 'int main(void) { rvtest_pass(); return 0; }'
-    } > "$src.stub" && mv "$src.stub" "$src"
-  fi
-done
-
-# The guard-stack-* guests access the bytes at and below the stack bottom, the
-# vendor's linker symbol that profile.json names (symbols.stack_bottom, the
-# macro LAYOUT_STACK_BOTTOM). Without one, the platform has no stack guard
-# region to test: they fail through print_error() (guard/guard.h), so they are
-# built without their expected abnormal termination.
-case " $LAYOUT_DEFINES " in
-  *" -DLAYOUT_STACK_BOTTOM="*) ;;
-  *)
-    echo "note: the platform declares no stack bottom, so the guard-stack-* tests fail"
-    rm -f "$TESTS/rv64i/guard"/guard-stack-*.outcome "$TESTS/rv64i/guard"/guard-stack-*.prove-failure
-    ;;
-esac
-
 # The accelerator known-answer vectors are generated from pinned, sha256-checked
 # go-ethereum and execution-specs files (tools/accel_vector_sources.json) and
 # the extracted execution-specs pytest cases (tools/eest_pytest_vectors.json).
-# term-abort calls the standard's abort (Termination Semantics standard). A vendor
-# library without it would fail the link, so term-abort becomes a program that
-# finishes normally, and fails ("did not panic").
-if ! grep -Eqx "[0-9a-f]+ T abort" <<< "$VENDOR_SYMS"; then
-  echo "note: $(basename "$VENDOR_LIB") has no abort, so term-abort fails"
-  src="$TESTS/rv64i/termination/term-abort.c"
-  { sed -n '1,/END_TEST_CONFIG/p' "$src"
-    echo "/* The vendor library has no abort: the program finishes normally, so the test fails. */"
-    echo '#include "termination.h"'
-    echo 'int main(void) { write_pass_marker(); return 0; }'
-  } > "$src.stub" && mv "$src.stub" "$src"
-fi
+generate_vectors() {
+  UV_CACHE_DIR=/cache/uv uv run --no-project --with pycryptodome --with ecdsa \
+    "$HERE/tools/gen_accel_vectors.py" --cache /cache/vectors "$@"
+}
 
-UV_CACHE_DIR=/cache/uv uv run --no-project --with pycryptodome --with ecdsa \
-  "$HERE/tools/gen_accel_vectors.py" --out "$TESTS/rv64i/accelerators/vectors" --cache /cache/vectors
+MEMOPS=""
+if [ "${G2_MSM_SHARDS:-0}" = 1 ]; then
+  generate_vectors --g2-msm-shards "$TESTS/rv64i/accelerators" \
+    --g2-msm-pair-budget "${G2_MSM_PAIR_BUDGET:-256}"
+  cp "$HERE/accelerators/accel.h" "$TESTS/rv64i/accelerators/"
+else
+  for group in $GROUPS_LIST; do
+    cp -r "$HERE/$group" "$TESTS/rv64i/$group"
+  done
+  # Only PF_X | PF_R platforms can read data in their executable segment.
+  if [ "$ELF_EXEC_PERM" = x ]; then
+    rm "$TESTS/rv64i/elf/elf-text-data.c"
+  fi
+  # Without a named stack bottom, the guard guests report no testable guard.
+  case " $LAYOUT_DEFINES " in
+    *" -DLAYOUT_STACK_BOTTOM="*) ;;
+    *)
+      echo "note: the platform declares no stack bottom, so the guard-stack-* tests fail"
+      rm -f "$TESTS/rv64i/guard"/guard-stack-*.outcome "$TESTS/rv64i/guard"/guard-stack-*.prove-failure
+      ;;
+  esac
+  # The vendored optimized-routines tests sweep lengths up to LEN = 250000, which
+  # is billions of guest instructions per test. Build them with a smaller LEN.
+  AOR_LEN=1024
+  for f in "$TESTS/rv64i/memory/optimized-routines"/mem*.c; do
+    if ! grep -qx '#define LEN 250000' "$f"; then
+      echo "error: $f has no '#define LEN 250000' to replace" >&2
+      exit 1
+    fi
+    sed -i "s/^#define LEN 250000\$/#define LEN $AOR_LEN/" "$f"
+  done
+
+  # mem-link-<fn> checks that the library's strong <fn> wins symbol resolution
+  # against a weak <fn> in the guest. Acceleration is optional: a library without
+  # a strong <fn> does not accelerate <fn>, so the linking rule has nothing to
+  # check, and mem-link-<fn> is built as a stub that passes (vacuously).
+  VENDOR_SYMS=$(riscv64-unknown-elf-nm -g --defined-only "$VENDOR_LIB")
+  MEMOPS="memcpy memmove memset memcmp"
+  VACUOUS=""
+  for fn in $MEMOPS; do
+    if ! grep -Eqx "[0-9a-f]+ T $fn" <<< "$VENDOR_SYMS"; then
+      echo "note: $(basename "$VENDOR_LIB") has no strong $fn, so mem-link-$fn passes vacuously"
+      VACUOUS="$VACUOUS $fn"
+      src="$TESTS/rv64i/memory/mem-link-$fn.c"
+      { sed -n '1,/END_TEST_CONFIG/p' "$src"
+        echo "/* The vendor library has no strong $fn: $fn is not accelerated, so the linking rule does not apply. */"
+        echo '#include "checks.h"'
+        echo 'int main(void) { rvtest_pass(); return 0; }'
+      } > "$src.stub" && mv "$src.stub" "$src"
+    fi
+  done
+  # A vendor without abort still builds a normal-return negative control.
+  if ! grep -Eqx "[0-9a-f]+ T abort" <<< "$VENDOR_SYMS"; then
+    echo "note: $(basename "$VENDOR_LIB") has no abort, so term-abort fails"
+    src="$TESTS/rv64i/termination/term-abort.c"
+    { sed -n '1,/END_TEST_CONFIG/p' "$src"
+      echo "/* The vendor library has no abort: the program finishes normally, so the test fails. */"
+      echo '#include "termination.h"'
+      echo 'int main(void) { write_pass_marker(); return 0; }'
+    } > "$src.stub" && mv "$src.stub" "$src"
+  fi
+
+  generate_vectors --out "$TESTS/rv64i/accelerators/vectors"
+fi
 
 (cd /act4 && uv run act "$DUT/test_config.yaml" --workdir "$WORK/act" --test-dir "$TESTS" \
   --extensions "$(echo $GROUPS_LIST | tr ' ' ',')")
 
 ELF_ROOT="$WORK/act/$ZKVM-eth-act-standards/elfs/rv64i"
+
+if [ "${G2_MSM_SHARDS:-0}" = 1 ]; then
+  for src in "$TESTS/rv64i/accelerators"/accel-bls12-g2-msm-shard-*.c; do
+    if [ ! -f "$ELF_ROOT/accelerators/$(basename "$src" .c).elf" ]; then
+      echo "error: ACT4 did not build $(basename "$src")" >&2
+      exit 1
+    fi
+  done
+fi
 
 # Each mem-link-<fn> ELF must resolve <fn> to the vendor's strong definition
 # (pass) or to the guest's decoy_<fn> (fail). Any other weak definition, such
@@ -312,3 +325,7 @@ EOF
 fi
 
 echo "Built $count eth-act standards test ELFs for $ZKVM in $OUT"
+
+if [ "${G2_MSM_SHARDS:-0}" = 1 ]; then
+  cp "$TESTS/rv64i/accelerators/g2-msm-shards.json" "$OUT/"
+fi
