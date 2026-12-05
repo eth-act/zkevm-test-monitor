@@ -4,6 +4,7 @@
 # covered-standards.txt with each verdict; tools/check_requirements.py counts
 # them as coverage.
 lib-archive LIB1
+lib-exports LIB2 LIB3 LIB4
 lib-linker-script LIB12
 lib-script-phdrs LIB14
 lib-entry LIB5
