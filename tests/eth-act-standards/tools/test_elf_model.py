@@ -53,6 +53,27 @@ def make_elf(path, permission=1, stack_load=None, *, sections=True):
     path.write_bytes(data)
 
 
+class ElfBoundsTests(unittest.TestCase):
+    def test_bounds_and_empty_load(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            profile, elf = Path(tmp) / "profile.json", Path(tmp) / "guest.elf"
+            profile.write_text(json.dumps({"address_space": {"base": TEXT, "size": STACK - TEXT + SIZE}}))
+            command = [sys.executable, TOOLS / "inspect_elf_bounds.py", profile, elf]
+            for addr, size, in_bounds in [
+                (STACK, SIZE, True), (STACK, SIZE + 1, False), (TEXT - 4, 0, False),
+            ]:
+                make_elf(elf, stack_load=(1, 6, addr, 0, size), sections=False)
+                result = subprocess.run(command, check=True, capture_output=True)
+                load = json.loads(result.stdout)["loads"][2]
+                self.assertEqual((load["filesz"], load["end"], load["in_bounds"]),
+                                 (0, addr + size, in_bounds))
+            elf.write_bytes(elf.read_bytes()[:64 + 56 * 2])
+            self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+            make_elf(elf, sections=False)
+            profile.write_text('{"address_space": {"base": 0, "size": -1}}')
+            self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+
+
 class ElfModelTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
