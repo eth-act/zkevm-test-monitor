@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::runner::StaticVerdict;
-use crate::zkvm_backends::RunResult;
+use crate::zkvm_backends::{RunResult, Termination};
 
 use anyhow::{Context, Result};
 use chrono::Utc;
@@ -40,6 +40,7 @@ pub struct Results {
     /// Tests that expect an abnormal termination whose prover gave no proof
     /// (`prove_status` "refused"): their proof side is not tested.
     pub prove_not_tested: Vec<String>,
+    pub case_results: BTreeMap<String, CaseResult>,
     /// Test name → group (parent directory). Written for grouped suites only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub groups: Option<BTreeMap<String, String>>,
@@ -48,8 +49,31 @@ pub struct Results {
     pub details: Option<BTreeMap<String, String>>,
 }
 
+/// Independent stage observations and the scored verdict for a suite case.
+#[derive(Clone, Serialize)]
+pub struct CaseResult {
+    pub execution: &'static str,
+    pub prove: &'static str,
+    pub verify: &'static str,
+    pub verdict: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+fn stage(status: Option<&str>) -> &'static str {
+    match status {
+        Some("success") => "passed",
+        Some("failed") => "failed",
+        Some("refused") => "refused",
+        Some("rejected") => "rejected",
+        Some("infrastructure_error") => "infrastructure_error",
+        _ => "not_run",
+    }
+}
+
 /// A single test result entry (internal, used as input to write_results).
 pub struct TestEntry {
+    pub id: String,
     pub name: String,
     pub extension: String,
     pub passed: bool,
@@ -59,16 +83,26 @@ pub struct TestEntry {
     pub verify_status: Option<String>,
     /// Why the test failed, when the backend reports it.
     pub detail: Option<String>,
+    pub case_result: CaseResult,
 }
 
 impl TestEntry {
     /// Build an entry for the ELF at `path`. The test name is the file stem and
     /// the group ("extension") is the parent directory name.
-    pub fn from_run(path: &Path, result: &RunResult) -> Self {
+    pub fn from_run(root: &Path, path: &Path, result: &RunResult) -> Self {
         let file_name = |p: Option<&std::ffi::OsStr>| {
             p.and_then(|n| n.to_str()).unwrap_or("unknown").to_owned()
         };
+        let relative = path.strip_prefix(root).unwrap_or(path).with_extension("");
+        let execution = match result.termination {
+            Termination::Success => "passed",
+            Termination::Failure { .. } | Termination::Rejected => "failed",
+            Termination::HostError => "infrastructure_error",
+        };
+        let verdict = if result.has_host_error() { "infrastructure_error" }
+            else if result.scored_pass() { "pass" } else { "fail" };
         TestEntry {
+            id: relative.to_string_lossy().into_owned(),
             name: file_name(path.file_stem()),
             extension: file_name(path.parent().and_then(|p| p.file_name())),
             passed: result.passed,
@@ -77,6 +111,13 @@ impl TestEntry {
             prove_status: result.prove_status.clone(),
             verify_status: result.verify_status.clone(),
             detail: result.detail.clone(),
+            case_result: CaseResult {
+                execution,
+                prove: stage(result.prove_status.as_deref()),
+                verify: stage(result.verify_status.as_deref()),
+                verdict,
+                reason: result.detail.clone(),
+            },
         }
     }
 
@@ -84,6 +125,7 @@ impl TestEntry {
     /// proving stages.
     pub fn from_static(verdict: &StaticVerdict) -> Self {
         TestEntry {
+            id: format!("{}/{}", verdict.group, verdict.name),
             name: verdict.name.clone(),
             extension: verdict.group.clone(),
             passed: verdict.passed,
@@ -92,6 +134,14 @@ impl TestEntry {
             prove_status: None,
             verify_status: None,
             detail: verdict.detail.clone(),
+            case_result: CaseResult {
+                execution: "not_applicable",
+                prove: "not_applicable",
+                verify: "not_applicable",
+                verdict: if verdict.not_tested { "not_tested" }
+                    else if verdict.passed { "pass" } else { "fail" },
+                reason: verdict.detail.clone(),
+            },
         }
     }
 }
@@ -120,6 +170,11 @@ pub fn write_results(
             .then_with(|| a.name.cmp(&b.name))
     });
 
+    let mut case_results = BTreeMap::new();
+    for entry in &sorted {
+        anyhow::ensure!(case_results.insert(entry.id.clone(), entry.case_result.clone()).is_none(),
+            "duplicate case ID {}", entry.id);
+    }
     let total = sorted.len() as u32;
     let timestamp = Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
 
@@ -130,7 +185,9 @@ pub fn write_results(
     let mut verify_failed_names = Vec::new();
 
     for e in &sorted {
-        if !e.passed {
+        if e.case_result.verdict == "not_tested" {
+            continue;
+        } else if !e.passed {
             failed_names.push(e.name.clone());
         } else if e.prove_status.as_deref() == Some("failed") {
             prove_failed_names.push(e.name.clone());
@@ -184,6 +241,7 @@ pub fn write_results(
         zkvm: zkvm.to_owned(),
         suite: suite.to_owned(),
         total,
+        case_results,
         passed: passed_names,
         failed: failed_names,
         prove_failed: prove_failed_names,

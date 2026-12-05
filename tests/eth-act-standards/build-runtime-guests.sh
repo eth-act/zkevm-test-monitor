@@ -33,6 +33,14 @@
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
+source "$HERE/build-groups.sh"
+GROUPS_LIST=$(normalize_build_groups "${BUILD_GROUPS-library runtime runtime-lld}")
+for group in $GROUPS_LIST; do
+  case "$group" in
+    library|runtime|runtime-lld) ;;
+    *) echo "runtime builder cannot build $group" >&2; exit 2 ;;
+  esac
+done
 ZKVM="${1:?usage: build-runtime-guests.sh <zkvm> <out-dir>}"
 OUT="${2:?usage: build-runtime-guests.sh <zkvm> <out-dir>}"
 PLATFORM_DIR="/platform"
@@ -70,6 +78,10 @@ else
   read -r -a LAYOUT <<< "$(sed 's/^/-Wl,/' "$PLATFORM_DIR/link-args" | tr '\n' ' ')"
 fi
 
+STACK_SYMBOL_ARGS=$(python3 "$HERE/tools/profile-link-args.py" "$PLATFORM_DIR/profile.json")
+mapfile -t STACK_SYMBOL_FLAGS < <(printf '%s' "$STACK_SYMBOL_ARGS")
+LAYOUT+=("${STACK_SYMBOL_FLAGS[@]}")
+
 # The RISC-V target of the standards (RV64IM, LP64), freestanding. medany,
 # because ZisK places code and data above 2 GiB. -ffunction-sections,
 # -fdata-sections and --gc-sections drop the parts of the vendor library that a
@@ -86,8 +98,10 @@ for src in "$HERE"/runtime/*.cpp; do
   riscv64-unknown-elf-g++ "${CXXFLAGS[@]}" -c "$src" -o "$WORK/$(basename "$src" .cpp).o"
 done
 # -fasynchronous-unwind-tables gives the probe its .eh_frame.
+if group_selected "$GROUPS_LIST" library; then
 riscv64-unknown-elf-gcc "${CFLAGS[@]}" -fasynchronous-unwind-tables -c "$HERE/library/rt-segments.c" \
   -o "$WORK/rt-segments.probe.o"
+fi
 
 # link <out> <linker flags...> -- <object>: link the object with the vendor
 # library and nothing else. On failure, write the linker's output to
@@ -118,18 +132,28 @@ for linker in ld lld; do
     ld) LINKER_NAME="GNU ld"; group=runtime; suffix=""; flags=() ;;
     lld) LINKER_NAME="LLD"; group=runtime-lld; suffix=-lld; flags=(-fuse-ld=lld) ;;
   esac
-  mkdir -p "$OUT/$group"
+  if group_selected "$GROUPS_LIST" "$group"; then
+    GROUP_OUT="$OUT/$group"
+  elif group_selected "$GROUPS_LIST" library; then
+    GROUP_OUT="$WORK/library-inputs/$group"
+  else
+    continue
+  fi
+  mkdir -p "$GROUP_OUT" "$WORK/library-inputs"
+  if [ "$GROUP_OUT" != "$WORK/library-inputs/$group" ]; then
+    ln -s "$(realpath "$GROUP_OUT")" "$WORK/library-inputs/$group"
+  fi
   for obj in "$WORK"/rt-*.o; do
     name=$(basename "$obj" .o)
     case "$name" in *.probe) continue ;; esac
-    if link "$OUT/$group/$name$suffix.elf" "${flags[@]}" -Wl,--gc-sections -- "$obj"; then
-      cp "$HERE/runtime/$name.expected" "$OUT/$group/$name$suffix.expected"
+    if link "$GROUP_OUT/$name$suffix.elf" "${flags[@]}" -Wl,--gc-sections -- "$obj"; then
+      cp "$HERE/runtime/$name.expected" "$GROUP_OUT/$name$suffix.expected"
       count=$((count + 1))
     fi
   done
   # The probe links without --gc-sections, which would drop its .eh_frame
   # with GNU ld.
-  if [ -n "$VENDOR_LD" ]; then
+  if group_selected "$GROUPS_LIST" library && [ -n "$VENDOR_LD" ]; then
     link "$OUT/library/rt-segments$suffix.probe" "${flags[@]}" -- "$WORK/rt-segments.probe.o" || true
   fi
 done
@@ -137,13 +161,17 @@ done
 SCRIPT_ARG=()
 if [ -n "$VENDOR_LD" ]; then SCRIPT_ARG=(--linker-script "$VENDOR_LD"); fi
 VALIDATE_ARGS=()
-if [ -f "$PLATFORM_DIR/profile.json" ]; then
+STATIC_ARGS=(--runtime-only)
+if group_selected "$GROUPS_LIST" library; then
+  STATIC_ARGS=(--probe-object "$WORK/rt-segments.probe.o" --library-link-dir "$WORK/library-inputs")
+fi
+if group_selected "$GROUPS_LIST" library && [ -f "$PLATFORM_DIR/profile.json" ]; then
   VALIDATE_ARGS=(--zkvm-run /zkvm-run --profile "$PLATFORM_DIR/profile.json")
-else
+elif group_selected "$GROUPS_LIST" library; then
   echo "note: $PLATFORM_DIR has no profile.json, so there is no static-validate verdict"
 fi
 echo "Static checks of $(basename "$VENDOR_LIB")${VENDOR_LD:+ and $(basename "$VENDOR_LD")}, and of the guest ELFs:"
 python3 "$HERE/tools/static_checks.py" --library "$VENDOR_LIB" "${SCRIPT_ARG[@]}" "${VALIDATE_ARGS[@]}" \
-  --standards-dir "$STANDARDS" --probe-object "$WORK/rt-segments.probe.o" "$OUT"
+  --standards-dir "$STANDARDS" "${STATIC_ARGS[@]}" "$OUT"
 
 echo "Built $count runtime guest ELFs for $ZKVM in $OUT"
