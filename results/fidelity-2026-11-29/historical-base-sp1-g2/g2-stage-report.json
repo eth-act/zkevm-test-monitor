@@ -1,0 +1,8 @@
+{
+  "name": "accel-bls12-g2-msm",
+  "outcome": "passed",
+  "setup_secs": 0.6660624,
+  "execute_secs": 149.517350885,
+  "proof_stage": "not_run",
+  "proof_reason": "resource_limit"
+}

@@ -1,0 +1,68 @@
+{
+  "OpenVM full": {
+    "evidence": "/home/devops/zkvm-runs/evidence/base-openvm-full",
+    "legacy_outcomes": {
+      "passed": 43,
+      "failed": 10
+    },
+    "execution_spans_recorded": 53,
+    "proving_spans_recorded": 43,
+    "verification_spans_recorded": 43,
+    "passes_with_verification_time": 43,
+    "peak_ram_gib": 3.032,
+    "peak_vram_gib": 15.207
+  },
+  "ZisK full": {
+    "evidence": "/home/devops/zkvm-runs/evidence/base-zisk-full",
+    "legacy_outcomes": {
+      "failed": 7,
+      "passed": 44,
+      "prove_failed": 2
+    },
+    "execution_spans_recorded": 53,
+    "proving_spans_recorded": 46,
+    "verification_spans_recorded": 44,
+    "passes_with_verification_time": 44,
+    "peak_ram_gib": 81.853,
+    "peak_vram_gib": 30.115
+  },
+  "SP1 execute": {
+    "evidence": "/home/devops/zkvm-runs/evidence/base-sp1-execute",
+    "legacy_outcomes": {
+      "passed": 50,
+      "failed": 3
+    },
+    "execution_spans_recorded": 53,
+    "proving_spans_recorded": 0,
+    "verification_spans_recorded": 0,
+    "passes_with_verification_time": 0,
+    "peak_ram_gib": 7.406,
+    "peak_vram_gib": 0.002
+  },
+  "SP1 selected full": {
+    "evidence": "/home/devops/zkvm-runs/evidence/base-sp1-selected-full",
+    "legacy_outcomes": {
+      "passed": 49,
+      "failed": 3
+    },
+    "execution_spans_recorded": 52,
+    "proving_spans_recorded": 49,
+    "verification_spans_recorded": 49,
+    "passes_with_verification_time": 49,
+    "peak_ram_gib": 31.168,
+    "peak_vram_gib": 27.275
+  },
+  "Pico full": {
+    "evidence": "/home/devops/zkvm-runs/standards-prs.UqWIez/pr-85-pico/results/pico/evidence",
+    "legacy_outcomes": {
+      "passed": 50,
+      "failed": 3
+    },
+    "execution_spans_recorded": 53,
+    "proving_spans_recorded": 50,
+    "verification_spans_recorded": 50,
+    "passes_with_verification_time": 50,
+    "peak_ram_gib": 66.571,
+    "peak_vram_gib": 29.879
+  }
+}

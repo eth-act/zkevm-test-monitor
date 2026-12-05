@@ -1,0 +1,6 @@
+2026-11-29T07:18:15Z
+zkevm-gpu-beast-01
+standards=c41ac8c60da0a163191762367cee72c4fb172ad1
+monitor=92b13e7565aa4da52ddb744053c1e39bab4bd714
+monitor_base=58d30ddc407e18d2f12a376258cb25360be034f3
+sail-riscv=bdce62fecb205e10a3da0940a7b0b55ff88aa617

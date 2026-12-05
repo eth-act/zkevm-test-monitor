@@ -1,0 +1,24 @@
+{
+  "zkvm": "reference",
+  "suite": "eth-act-standards",
+  "total": 1,
+  "passed": [
+    "io-echo"
+  ],
+  "failed": [],
+  "prove_failed": [],
+  "verify_failed": [],
+  "prove_not_tested": [],
+  "case_results": {
+    "io/io-echo": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    }
+  },
+  "groups": {
+    "io-echo": "io"
+  },
+  "details": {}
+}
