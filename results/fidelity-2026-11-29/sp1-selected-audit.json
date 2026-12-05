@@ -1,0 +1,2004 @@
+{
+  "missing_batches": [],
+  "missing_cases": [
+    "accelerators/accel-bls12-g2-msm"
+  ],
+  "rows": [
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-blake2f",
+      "files": {
+        "elf": "0ad356a9330f592e9c2423c6843fadb15e84913a140be2dbe57c74ace5bafc03"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-bls12-g1-add",
+      "files": {
+        "elf": "9fec6b1af80cece76209eae4e0f0bc79bb46bac96e75e264882d58af457ed29c"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-bls12-g1-msm",
+      "files": {
+        "elf": "2acc0c3392eb7d0406d2189cc24c43ca55c3ebc32538170a14d98358fa618eac"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-bls12-g2-add",
+      "files": {
+        "elf": "75b480b07f9cfbcdd4de8135dfb23e56c1738b641a9a202367b45f5ada200b4b"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-bls12-map-fp-to-g1",
+      "files": {
+        "elf": "c5087cf78879b44f2dad695a2e949572f198f042ed90430ad27fa21bb2631c8c"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-bls12-map-fp2-to-g2",
+      "files": {
+        "elf": "233762b9cb022cdf1b71ba43c62d3e5ccf9534cc1b765cf45fe72f621b483b43"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-bls12-pairing",
+      "files": {
+        "elf": "30627e2d22081f79a608705d8762666afd447644146d7c1d231a58b1c2d3324f"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-bn254-g1-add",
+      "files": {
+        "elf": "0d6d74e271a76566fa54737ddfd75039bfa66eea63f2ab21abf3dc57df67284b"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-bn254-g1-mul",
+      "files": {
+        "elf": "2cf056433e66146eabfa118d6bea7cf99c39c6a379bb1af41eaff8f64d409c67"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-bn254-pairing",
+      "files": {
+        "elf": "b08c6cfca7f0475ead00a4bf2e11ddcaf1c0ed097f1932f1641814b06b91b2b8"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-keccak256",
+      "files": {
+        "elf": "0371c94aecdad626fdd55389f06d7599c74d60ededaf6ba5f8d1ac564e7fb493"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-kzg-point-eval",
+      "files": {
+        "elf": "5052a033634f3348bd1354d9fba092b54b6ac603fd6ba523d72ad603fb47ddfa"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-modexp",
+      "files": {
+        "elf": "c5abb4ddeea6b09eddb7448318fdf3195607338cdcf74bdba679702d69333efa"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-null-bn254-g1-add-result",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        "elf": "2c2955ceee915b1eceb4271fc8bc8e45febf32372cd512eee640a6d3d596d394"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "not_run",
+        "reason": "did not panic: finished normally (execute: output mismatch: expected 4 bytes 50415353, got (empty) (0 bytes))",
+        "verdict": "fail",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-null-keccak256-output",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        "elf": "2e86c69e78932d9c93b1678bdcfcedb41e5645e0115e5053501d0404b7aa78bd"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "not_run",
+        "reason": "did not panic: finished normally (execute: output mismatch: expected 4 bytes 50415353, got (empty) (0 bytes))",
+        "verdict": "fail",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-null-sha256-data",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        "elf": "e6f37ce06b02bef7eb6c5831fbb39e9f090a0af58138dfaf593e1752eccab961"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "not_run",
+        "reason": "did not panic: finished normally (execute: output mismatch: expected 4 bytes 50415353, got (empty) (0 bytes))",
+        "verdict": "fail",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-ripemd160",
+      "files": {
+        "elf": "148d5e6502cb81a5d06b718f82aaa2b0bac49aab7efb65d6bebd6a45005bc5c0"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-secp256k1-ecrecover",
+      "files": {
+        "elf": "4c009f95a41ac31415aca9c6777ee26ba8527910ab8a330cf5cfe10f1b8d8b5f"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-secp256k1-verify",
+      "files": {
+        "elf": "2a0ddb6bc7e408333199edf2c1e0b2b6dfe72db07aea9e40a251a64e5cb95a9b"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-secp256r1-verify",
+      "files": {
+        "elf": "ea373f112229b8f5cf62caeca16845ce4eecdc5a5bbf1c6b03450dabb682fa25"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-accelerators",
+      "case": "accelerators/accel-sha256",
+      "files": {
+        "elf": "a4a93e36cd125f7a20127a2735020f42a384f897a8ca4ee86dd9c38aa9183437"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/accept-extra-phdr",
+      "files": {
+        "elf": "58ec3b21d6de97f89f565705d38ab2842b145f2b101e950eb1f4d4a25a875fd2"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/accept-no-shdrs",
+      "files": {
+        "elf": "593acdfa5c5252d8d99e5f06a7d76d336ee26b448a3278ca45eeff3ea68911a6"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/accept-paddr",
+      "files": {
+        "elf": "a210f85d1c8f65f0e5c09e53e41f2f15b1046e8e8440d32a70797f5a94353edf"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/accept-shdrs-altered",
+      "files": {
+        "elf": "2c12322fb8466248c440cc0fe9da79e6b4d5550d438ba642eba86a2d8dac2814"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "failed",
+        "prove": "not_run",
+        "reason": "setup: zkVM method error: Failed to setup ELF: failed to disassemble program: Could not read bytes in range [0x440, 0x444)",
+        "verdict": "fail",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/accept-tail-1",
+      "files": {
+        ".input": "1d0401ba245283acaf345e472a153d755d6fd134aab96d369c4ffb5e0eef2344",
+        "elf": "ad82dbaaaf357eff498418242c65f57fd5326dea462f7110cf2a91e319d25337"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/accept-tail-2",
+      "files": {
+        ".input": "ccf909ae9e850eac0bbea5dc15be513c0093d9535e0ae6d6da1be7b892beccdb",
+        "elf": "be5835323390777915277193c99f1c158a719c787231ee8626dc2aca0dbd3c2e"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/accept-tail-3",
+      "files": {
+        ".input": "3a51f25f0b3d26c24dd64c4c5231cc6624c426e8e2b127201676d8424787a7a2",
+        "elf": "9cde796338ac5950b86671d492b8d38fc50366b2f8c2f7cc5ae1ccd1214ad212"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/accept-tail-4",
+      "files": {
+        ".input": "c3fff08c2f83836d2c2de41d6ca3c0acfde7efbe08bd58375356d8e28071adbf",
+        "elf": "5e157d5c53ef144b95fcf52738ca80c2dba171e501c236c9827549ec4ba5da32"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/accept-tail-5",
+      "files": {
+        ".input": "40d6c83cc4c613264f75a1c16ba2d29a7f9bd1217316d7387dc3e464e5961097",
+        "elf": "b8c6ccc49b6f15138eb36f88759409d81c6ae2754cf1a834a1a3d7c8e98f4ddb"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/accept-tail-6",
+      "files": {
+        ".input": "833d44de2ee8bbc9c19f471348751d4a477dd6a38371ad734b6eb726d5370fbb",
+        "elf": "7fd94cf2df4007f18836e95c65bc318e813b91dadb1d3a054f29c4434b2e6b49"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/accept-tail-7",
+      "files": {
+        ".input": "214e777a974e311da2adc20a7834ededd0b319285d1767bb6a5a9e33a83ca450",
+        "elf": "f47bfd2cab66957196eb8d47d4f3301e54061189b4b57a7cc323694c2c756c94"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/elf-exec-data",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        "elf": "098aadf4b640e6d615c1e2408b55df50cb0125674cd7d74c9649b569477e6926"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "infrastructure_error",
+        "prove": "not_run",
+        "reason": "execute: Server container 'df5332f36afce5d56068c986084e2f3acfa32d35cd26a48c86b786fdeb584030' exited: exit code 139",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/elf-exec-written",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        "elf": "19b23de57ba0e3e332e6ca25e9bb32a7f68a16785b99b5922085831fb9bec237"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "infrastructure_error",
+        "prove": "not_run",
+        "reason": "execute: Server container '0518dba26925c9d09a2a2c5c4cf7a54fb79b065befbd87194403e883578a93ba' exited: exit code 139",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/elf-image",
+      "files": {
+        "elf": "7c73d768c9379a208f98a9c899f897b0a6695da92ea861b059f24a8e9e5ea104"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/elf-tail",
+      "files": {
+        "elf": "6def908e93aaa60dfc1b86b23cbc9a63f73464a35f4a809f71dbc6e3428f3408"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/elf-text-data",
+      "files": {
+        "elf": "7222c2b01762b5a5bdae80b97c6fe893982fc40d9f1010051dac3a00843f560a"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "infrastructure_error",
+        "prove": "not_run",
+        "reason": "setup: zkVM method error: setup panicked",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/elf-text-patch",
+      "files": {
+        ".outcome": "cad388bf17b94071e07018b77e0c4b2896aeeec94ea8b134a07292ff2e6bf69a",
+        "elf": "5c370162e6ef725e1fe06a9cb9aaf3b037ac155624e076565409a11f4e867378"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "not_run",
+        "reason": "execute: output mismatch: expected 4 bytes 50415353, got (empty) (0 bytes)",
+        "verdict": "fail",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/elf-text-read",
+      "files": {
+        "elf": "2e09d0959f44fc89e203b7d594e149f542941022b46d3e800ad3416c40751438"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/reject-class32",
+      "files": {
+        ".outcome": "5df5a48732681d7e0f6480b3b8c799104daaf990ee3c78a2899921cf41a3c2e4",
+        "elf": "4a2978503fa93ace12852b5eb6f486aad58d834ddff0c76caa1fb0e171d7f73a"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "not_run",
+        "reason": "not rejected: the zkVM loaded the ELF, and the guest finished normally",
+        "verdict": "fail",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/reject-entry-misaligned",
+      "files": {
+        ".outcome": "5df5a48732681d7e0f6480b3b8c799104daaf990ee3c78a2899921cf41a3c2e4",
+        "elf": "bdec88df0d735e5c8d9604fe91810a14f703a2565befb0db202dd719a1451a7e"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "failed",
+        "prove": "not_run",
+        "verdict": "pass",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/reject-entry-not-exec",
+      "files": {
+        ".outcome": "5df5a48732681d7e0f6480b3b8c799104daaf990ee3c78a2899921cf41a3c2e4",
+        "elf": "02ecb6c6fa5035af008e5243307bf0290752c4b33b20a546e94d41d151d8ef3e"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "infrastructure_error",
+        "prove": "not_run",
+        "reason": "execute: Server container '4ac493529e89008310197bd462f61f15807d553b192a6588b3d9a13a012ecc9e' exited: exit code 139",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/reject-entry-outside",
+      "files": {
+        ".outcome": "5df5a48732681d7e0f6480b3b8c799104daaf990ee3c78a2899921cf41a3c2e4",
+        "elf": "45b99b34af2b768f1fec71521c25c83dacc5d40d98d1d21b4018600ac76fbd7d"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "infrastructure_error",
+        "prove": "not_run",
+        "reason": "execute: Server container '6b2720108332d5c02d582acf2709680db8d683ed901e1b206707374e6c065a96' exited: exit code 139",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/reject-exec-perm",
+      "files": {
+        ".outcome": "5df5a48732681d7e0f6480b3b8c799104daaf990ee3c78a2899921cf41a3c2e4",
+        "elf": "e7330b14ccedae6727165317688bdefa131a3c742b21e0d60e7fddfd269e9e2e"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "failed",
+        "prove": "not_run",
+        "verdict": "pass",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/reject-machine",
+      "files": {
+        ".outcome": "5df5a48732681d7e0f6480b3b8c799104daaf990ee3c78a2899921cf41a3c2e4",
+        "elf": "8645661aab536de14b4c73af7fbf61165610c6b369348425300561e293fddc8c"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "failed",
+        "prove": "not_run",
+        "verdict": "pass",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/reject-magic",
+      "files": {
+        ".outcome": "5df5a48732681d7e0f6480b3b8c799104daaf990ee3c78a2899921cf41a3c2e4",
+        "elf": "63baf0c2c56bd91a0c4426f823b8d97d4c7166aa1f7f569279e452442914a29c"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "failed",
+        "prove": "not_run",
+        "verdict": "pass",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/reject-msb",
+      "files": {
+        ".outcome": "5df5a48732681d7e0f6480b3b8c799104daaf990ee3c78a2899921cf41a3c2e4",
+        "elf": "fbf18441a1599feda30a5a584be6f02b06d8bfdff98aaddb62533ab5401c1c21"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "failed",
+        "prove": "not_run",
+        "verdict": "pass",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/reject-overlap",
+      "files": {
+        ".outcome": "5df5a48732681d7e0f6480b3b8c799104daaf990ee3c78a2899921cf41a3c2e4",
+        "elf": "d8082a49d63ee65cb39bd4646fab75a017c88d2b79d83ad5f8981780a4a977b8"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "failed",
+        "prove": "not_run",
+        "verdict": "pass",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/reject-type",
+      "files": {
+        ".outcome": "5df5a48732681d7e0f6480b3b8c799104daaf990ee3c78a2899921cf41a3c2e4",
+        "elf": "3cfe94602b7980285cda2e3958f258e8aed97e34e85d7487fe784c1f81aabf9b"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "failed",
+        "prove": "not_run",
+        "verdict": "pass",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/reject-vaddr-misaligned",
+      "files": {
+        ".outcome": "5df5a48732681d7e0f6480b3b8c799104daaf990ee3c78a2899921cf41a3c2e4",
+        "elf": "9989ac89ae81577d77c7f06e38a0c457463919db99705e147a9d926acd28c895"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "failed",
+        "prove": "not_run",
+        "verdict": "pass",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/reject-vaddr-outside",
+      "files": {
+        ".outcome": "5df5a48732681d7e0f6480b3b8c799104daaf990ee3c78a2899921cf41a3c2e4",
+        "elf": "49ebe5b3355f94101d5e3cc440ab73b5b7cd593bb56f54f07d21415862f4c166"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "infrastructure_error",
+        "prove": "not_run",
+        "reason": "execute: Server container 'bb061e81e26ebb6bce494fdbcde0d716487efd52e5703fc8d5160ae9151b0e6a' exited: exit code 139",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-elf",
+      "case": "elf/reject-wx",
+      "files": {
+        ".outcome": "5df5a48732681d7e0f6480b3b8c799104daaf990ee3c78a2899921cf41a3c2e4",
+        "elf": "f5c363b11367aa871daa9e1286b5503542dcc7363b14cfd85c5a26d7715675d4"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "failed",
+        "prove": "not_run",
+        "verdict": "pass",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-echo",
+      "files": {
+        ".expected": "c33aef5769fc88357a5805ef4e4d171ce91fdacf03d93c7826a944d4a725d11b",
+        ".input": "c33aef5769fc88357a5805ef4e4d171ce91fdacf03d93c7826a944d4a725d11b",
+        "elf": "8089d530002191491ce284df31b2a25721bea1f864b765194ec4a9b89fc9b9e2"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-read-after-write",
+      "files": {
+        ".expected": "119b636e3fab92a98ea187ae0baf84562daa22a7d05e736057953fc4a3ce835d",
+        ".input": "76def75856e5d73ece011b058b02d205991a48f0fcf8b7ddcc24005d57759b23",
+        "elf": "774c8141075f2a977e49af48b1943c21fb4a1039aac722084217bde34474322d"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-read-empty",
+      "files": {
+        ".input": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elf": "525741661c88645537abb45efd5156a6bad9399ca83ca6b5373acf818d6d5379"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-read-idempotent",
+      "files": {
+        ".input": "23c7b48100a142072d8f750d7bb2e34d72cc46e6ac263c54a1a0b36fec0aa5da",
+        "elf": "bfa5f332323322b3c882ebb4323de77120ee5ea175d31c1520c640a49c4dcd59"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-read-large",
+      "files": {
+        ".input": "c785a38ac6aaa0955a12fb2962b2bd98381555717d0353fe03ea341bdcab1b0a",
+        "elf": "79d16af4b3343cbc833e00f9ec86f2eac9b505525d38ca258679e84a4a79c9a8"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-read-no-side-effects",
+      "files": {
+        ".input": "c785a38ac6aaa0955a12fb2962b2bd98381555717d0353fe03ea341bdcab1b0a",
+        "elf": "538a91435b1df0b5ae2e41f2a875bf3a17c38eb459452b969fb946ff23817b82"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-read-one-byte",
+      "files": {
+        ".input": "6922e93e3827642ce4b883c756b31abf80036649d3614bf5fcb3adda43b8ea32",
+        "elf": "b9795a2da553eedfe7dfb597d066da720a35a3d19f849bd4d187aca0d6273dd2"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-read-unaligned-length",
+      "files": {
+        ".input": "f9a3612d255e62d4ea5f0b94b5543bf0c0efb9f9acc1e759ad574ab269a9edba",
+        "elf": "ec317c46846d6df0ac37de4d834fbd881f639dcee924353deaccb0a411e6d5c1"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-write-1024-bytes",
+      "files": {
+        ".expected": "6260a4eadcfe1dfb18bec36533d0f029f68afffe689179c611eecffc77ac34f9",
+        "elf": "58c466db78b74148bdec60faf5aeb0c7f8dd8be2dde543097b3162ceb1bdc073"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-write-257-bytes",
+      "files": {
+        ".expected": "92fe06767e72796f21001e2dccba9854f1561688ff996714b6a1d809710e1959",
+        "elf": "6088cf31c65fb5678192cb639ca505087aa1cd5e5bf08cc117cfe6e182c3ed16"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-write-257-bytes-in-pieces",
+      "files": {
+        ".expected": "92fe06767e72796f21001e2dccba9854f1561688ff996714b6a1d809710e1959",
+        "elf": "04d0e33d4453d1f107862c8774e0a9d9af70dec4558ce15597ed5ca75a5c27ad"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-write-buffer-reuse",
+      "files": {
+        ".expected": "83b7a8ed859053c81d818870fab1f8b1ae44d06a98a9665d369a8fd7d2838ded",
+        "elf": "848e5c4a269c41d9512d28d14a5a14564c0178eaefd822a415fbcf81b99e1770"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-write-byte-at-a-time",
+      "files": {
+        ".expected": "94eb5de4943613fd048dc93393ab06877405faa39c11f53e9386083339833e7e",
+        "elf": "2138cb38d8519c8e4fd18ffbc736d26c009d5e2a1c861987cfd94e7ee4da8738"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-write-nothing",
+      "files": {
+        ".expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elf": "a102745746c6a97e3cee7bb65ca31da9623ecea4bef0b23b8f2a54f5547916ef"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-write-null-zero-length",
+      "files": {
+        ".expected": "775297092df92dfd16a87620e0608f71e11b14b156c58d20846ab7b197d83eb7",
+        "elf": "9bfdc7881bafac74ffbf1c96db9ea764092e109a78c3798a095161e104b5c92b"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-write-split",
+      "files": {
+        ".expected": "94eb5de4943613fd048dc93393ab06877405faa39c11f53e9386083339833e7e",
+        "elf": "6153789eb0b6d18441286d22276a6790b584e4a2b424d0a0331c26a2dba89162"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-write-static-data",
+      "files": {
+        ".expected": "0a57c4270ac1eecf77e38dd45db02378a4242fd6c67643aa0afe69bdf4ac9e3c",
+        "elf": "06a8bb5da221825374c9257ba69dc1a4f49da4143508fca5a359118847be7bad"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-write-trailing-zeros",
+      "files": {
+        ".expected": "1ff474edab0f0d242700aa4c9d1c74df12cd1d2aebeaf4248d8eec748a44f5d2",
+        "elf": "dbde534355fc4d7082eb11fa4a19dfd1a96d1ad5875596c4ef049d52e179561e"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-io",
+      "case": "io/io-write-zero-length",
+      "files": {
+        ".expected": "775297092df92dfd16a87620e0608f71e11b14b156c58d20846ab7b197d83eb7",
+        "elf": "7ed9739f261932e05723797b3cde15c656a04aff4f225631589231a7c2503ff2"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-layout-guard",
+      "case": "guard/guard-null-lb-0",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        ".prove-failure": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elf": "e2b4a7defaa02ca29b088e89992668838051cc3942ecfb2e521fcd29809bd1f4"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "infrastructure_error",
+        "reason": "prove: zkVM method error: SP1 SDK proving failed: CudaClientError: The server returned an internal error \n artifact not found",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-layout-guard",
+      "case": "guard/guard-null-lb-fff",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        ".prove-failure": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elf": "6f6c8306454bc1c14187e39a532464405c887ff2cf02d26e72883f2153e9761e"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "infrastructure_error",
+        "reason": "prove: zkVM method error: SP1 SDK proving failed: CudaClientError: The server returned an internal error \n artifact not found",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-layout-guard",
+      "case": "guard/guard-null-sb-0",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        ".prove-failure": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elf": "cd681d0ae3f1eb0986b057621b09480f3ce8d08dcef09de56415d97813448e10"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "infrastructure_error",
+        "reason": "prove: zkVM method error: SP1 SDK proving failed: CudaClientError: The server returned an internal error \n artifact not found",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-layout-guard",
+      "case": "guard/guard-null-sb-fff",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        ".prove-failure": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elf": "dc597770cc5688a2a44cf9c414abf09ab5883d20ea483ba0eeaa3d79fead8d3d"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "infrastructure_error",
+        "reason": "prove: zkVM method error: SP1 SDK proving failed: CudaClientError: The server returned an internal error \n artifact not found",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-layout-guard",
+      "case": "guard/guard-stack-bottom",
+      "files": {
+        "static_case": "5ad61a1dc5de7bc987ee8ea2864df4c9fe8f077e4ca637741794c42d895b98ab"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "reason": "The profile declares no stack-bottom address",
+        "verdict": "not_tested",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-layout-guard",
+      "case": "guard/guard-stack-lb-1",
+      "files": {
+        "static_case": "d5491e9fe7be7d5825889d11fcd2e9ec14887b36baa575b0a17471197f3316ac"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "reason": "The profile declares no stack-bottom address",
+        "verdict": "not_tested",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-layout-guard",
+      "case": "guard/guard-stack-lb-4096",
+      "files": {
+        "static_case": "48af0aacc958665b9b1bd0251554b7ca8d81258a8e1342dbff350af74457b57a"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "reason": "The profile declares no stack-bottom address",
+        "verdict": "not_tested",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-layout-guard",
+      "case": "guard/guard-stack-sb-1",
+      "files": {
+        "static_case": "61d467b514844278850b503db4781193a2a84237b2bf171355bd26db3f3a92bf"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "reason": "The profile declares no stack-bottom address",
+        "verdict": "not_tested",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-layout-guard",
+      "case": "guard/guard-stack-sb-4096",
+      "files": {
+        "static_case": "a96bb066726406575ea6f513b50e90c1f62acc8851a2c1abcb9d341bc21a469e"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "reason": "The profile declares no stack-bottom address",
+        "verdict": "not_tested",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-layout-guard",
+      "case": "layout/layout-heap-ends",
+      "files": {
+        "elf": "72aaa7018aed5ba9ca598918884803da4f8929127b5eb2a7602412b25ac76c68"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-layout-guard",
+      "case": "layout/layout-stack-ends",
+      "files": {
+        "elf": "a8e87c5883b77f1f019fdb33a46a71f8bea22abbce5b3deee590c965d88be68c"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "failed",
+        "prove": "not_run",
+        "reason": "execute: zkVM method error: SP1 execution completed with non-success exit code: 1",
+        "verdict": "fail",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "library/lib-archive",
+      "files": {
+        "static_case": "81e93aeb2b7da671abf141bd08334edc25703780e08bdf25c755784215d1b9f9"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "verdict": "pass",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "library/lib-entry",
+      "files": {
+        "static_case": "71fa56925e7957c956325977762d9480a348aff3ed3328bd745b243bfec242eb"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "verdict": "pass",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "library/lib-entry-lld",
+      "files": {
+        "static_case": "4844a61093c142924b29d9b38c69d3d7d552376f527f908ad5ff4bed7da14dff"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "verdict": "pass",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "library/lib-heap-symbols",
+      "files": {
+        "static_case": "cc213628fd5c3c26d1830ccf9436f3dafc0266aeeb4f206b0f0149f8f259bdd0"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "verdict": "pass",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "library/lib-heap-symbols-lld",
+      "files": {
+        "static_case": "820e1a95cec017c5a0b12b37435f866ef84dcc186e953f3c9890e893728ecf56"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "verdict": "pass",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "library/lib-linker-script",
+      "files": {
+        "static_case": "a76dbd9b59013c645b15493e4612cdc91af186d9b4b1238f1e6d1fe8ae4653e7"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "verdict": "pass",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "library/lib-script-phdrs",
+      "files": {
+        "static_case": "4ec0ca821d85fc2d042935ef1399d66f4073ff5ba08f92ee4a0a82a825c745fb"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "reason": "the linker script has no PHDRS declaration",
+        "verdict": "fail",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "library/lib-segments",
+      "files": {
+        "static_case": "6e5d1ca7942df0feff9fd6fe4e0a499dc49a8829c57b9e4f17962ecd93db78df"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "reason": "code not in an executable, non-writable segment: .text.rt_probe, .init, .fini; read-only data not in a readable, non-executable segment: .rodata.rt_probe, .srodata, .gcc_except_table, .data.rel.ro",
+        "verdict": "fail",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "library/lib-segments-lld",
+      "files": {
+        "static_case": "488cfe35dadc57ad7718f9ea459f384e0d02524690a7fabe1f3cc46c76a70944"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "verdict": "pass",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "library/static-validate",
+      "files": {
+        "static_case": "42751c4cc8c0bf71d6fbad57d29a591b0af7478ae609811a048e8f934882ac02"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "reason": "runtime/rt-bss-zero.elf: REJECT segment 0x78000000: W^X violated; runtime/rt-c-runtime.elf: REJECT segment 0x78000000: W^X violated; runtime/rt-cxx-static.elf: REJECT segment 0x78000000: W^X violated; runtime/rt-heap-symbols.elf: REJECT segment 0x78000000: W^X violated",
+        "verdict": "fail",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "runtime-lld/rt-bss-zero-lld",
+      "files": {
+        ".expected": "2f9acb02faa121bb2a3621951f57b4c690655337edee2e5ac350be2b3be88ea8",
+        "elf": "6b3804731bfe293ac41749c074742b432d73695993e7aa73437d2731d53c28a1"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "runtime-lld/rt-c-runtime-lld",
+      "files": {
+        ".expected": "2f9acb02faa121bb2a3621951f57b4c690655337edee2e5ac350be2b3be88ea8",
+        "elf": "b3ee8a9226049c47eb2c287581b96d7c9d1f1deb22d8e822f7755abf7f859362"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "runtime-lld/rt-cxx-static-lld",
+      "files": {
+        ".expected": "2f9acb02faa121bb2a3621951f57b4c690655337edee2e5ac350be2b3be88ea8",
+        "elf": "8b9930f207c154015e6c3823d47e04a183282ebf26ec35e4fa348f614c77f584"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "not_run",
+        "reason": "execute: output mismatch: expected 4 bytes 50415353, got 7468652073746174696320636f6e7374727563746f7220646964206e6f742072756e206265666f7265206d61696e (46 bytes)",
+        "verdict": "fail",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "runtime-lld/rt-heap-symbols-lld",
+      "files": {
+        ".expected": "2f9acb02faa121bb2a3621951f57b4c690655337edee2e5ac350be2b3be88ea8",
+        "elf": "da68af0285edb19d619c13536e54d53d9de491c33369c866eaeebf7237ea83bb"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "runtime/rt-bss-zero",
+      "files": {
+        ".expected": "2f9acb02faa121bb2a3621951f57b4c690655337edee2e5ac350be2b3be88ea8",
+        "elf": "fd0f7a8ca9655eb3886b43c637967de2b63c8e2d3a983455c54f004ef26312a6"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "infrastructure_error",
+        "prove": "not_run",
+        "reason": "setup: Server container '2a2562a0dd48b8b29923adf75437a56f0a6dcd02bf0634c6e8e166ffba03383b' exited: exit code 1",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "runtime/rt-c-runtime",
+      "files": {
+        ".expected": "2f9acb02faa121bb2a3621951f57b4c690655337edee2e5ac350be2b3be88ea8",
+        "elf": "408c95957dedcc41e9e250299f030e64cbe991ed5d1c53a5bd8e71dc954b9d6d"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "infrastructure_error",
+        "prove": "not_run",
+        "reason": "setup: Server container 'cf5eb3641866634f36c9c826bf83a4cdba42518ea7e993123b2c93f5c4f36560' exited: exit code 1",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "runtime/rt-cxx-static",
+      "files": {
+        ".expected": "2f9acb02faa121bb2a3621951f57b4c690655337edee2e5ac350be2b3be88ea8",
+        "elf": "a9abd6363425b017a12bf63e5bb91d9550addc066194f799b446ac0bb177d5e4"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "infrastructure_error",
+        "prove": "not_run",
+        "reason": "setup: Server container '71fa37a26f62e7cd379654fbf77ba42ae07ba29efe1ec76b0f82243a4fdf3019' exited: exit code 1",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-library-runtime-runtime-lld",
+      "case": "runtime/rt-heap-symbols",
+      "files": {
+        ".expected": "2f9acb02faa121bb2a3621951f57b4c690655337edee2e5ac350be2b3be88ea8",
+        "elf": "0c3b4af88805b6cf667251406bd219ccb767092bdeec6f8a08479e828944635d"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "infrastructure_error",
+        "prove": "not_run",
+        "reason": "setup: Server container '86d8d1489fa6665e171635a212fda0e0f49dc50f753c034449be607e95dbc777' exited: exit code 1",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-memory",
+      "case": "memory/mem-aor-memcmp",
+      "files": {
+        "elf": "fa9e2297474f1e30b06b140d7c5d0574c1ebf0fef3b64e479a677a6b906df0ab"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-memory",
+      "case": "memory/mem-aor-memcpy",
+      "files": {
+        "elf": "69cb56a9d11a05b1a8f53b97ae2329c3a270bc5fe6498276031269f6d9c7ebc5"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-memory",
+      "case": "memory/mem-aor-memmove",
+      "files": {
+        "elf": "2c3554826d40e3a259e00ea7bc5ffbb88413c52927a64d5b8b0e75016accfab0"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-memory",
+      "case": "memory/mem-aor-memset",
+      "files": {
+        "elf": "53d55af167aa98bdf3fe24e677e6d8ca2ad34a64116f0d89c80a9a6c8f75cb79"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-memory",
+      "case": "memory/mem-link-memcmp",
+      "files": {
+        "static_case": "591b9c857d02a7d4306122bb23ce280ad1b68a07bd04e54410e05451128882f2"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "reason": "The archive has no strong memcmp acceleration symbol",
+        "verdict": "not_tested",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-memory",
+      "case": "memory/mem-link-memcpy",
+      "files": {
+        "elf": "8d563d4b7381ef9fde277af02dfeb8ac105e48db1fc376c838ffefb480fbad02"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-memory",
+      "case": "memory/mem-link-memmove",
+      "files": {
+        "static_case": "2474aeda9bf0230088803d8f09705621b92cee6ab4d0ba833d6acf0dbacb4bce"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "reason": "The archive has no strong memmove acceleration symbol",
+        "verdict": "not_tested",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-memory",
+      "case": "memory/mem-link-memset",
+      "files": {
+        "static_case": "8ecfb6f29e13091a5204b674a545e27d1e3a9434a6403123bb422e91e111271c"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "not_applicable",
+        "prove": "not_applicable",
+        "reason": "The archive has no strong memset acceleration symbol",
+        "verdict": "not_tested",
+        "verify": "not_applicable"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-memory",
+      "case": "memory/mem-memcmp",
+      "files": {
+        "elf": "9ca3182049858926ba224ea5fd9f203e3dc7c310fbb16ee21eb5aa1fa67c7797"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-memory",
+      "case": "memory/mem-memcpy",
+      "files": {
+        "elf": "c050691e085ca285c7fba800e87f3a720b637c668cfaa3c9c3299b1bb5b52c96"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-memory",
+      "case": "memory/mem-memmove",
+      "files": {
+        "elf": "3dff92614533fceaeeab85b2bc819030b130fc267d6faed58b17236b7ebf818a"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-memory",
+      "case": "memory/mem-memset",
+      "files": {
+        "elf": "39a102038c9d6d63d1fcda36e3051fd4ff0fc6475bea03439ac58b0de4e9d66e"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "passed",
+        "verdict": "pass",
+        "verify": "passed"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-termination",
+      "case": "termination/illegal-ones",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        "elf": "2b9920faa6bc34798ef96d275153436da6c33a32c3e5965375defc79f509c45e"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "infrastructure_error",
+        "prove": "not_run",
+        "reason": "setup: Server container 'abdb0555ac1eb913632b0ad016f493164f8b5c8390fb1decf9a86b9da52ea85b' exited: exit code 101",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-termination",
+      "case": "termination/illegal-unimp",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        "elf": "6dc59cdd66dfac297114d43e97afd3443aa8ca07469f6792db4355f7c4105388"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "passed",
+        "prove": "not_run",
+        "reason": "did not panic: finished normally (execute: output mismatch: expected 4 bytes 50415353, got 5041535350415353 (8 bytes))",
+        "verdict": "fail",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-termination",
+      "case": "termination/illegal-zeros",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        "elf": "2c4251a054b05a9a535aa9689cde3d1ba1afbd07c4af56fd1e6a3d9b1df817aa"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "infrastructure_error",
+        "prove": "not_run",
+        "reason": "setup: zkVM method error: setup panicked",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-termination",
+      "case": "termination/term-abort",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        "elf": "e1d27e3087ffa8d10db47113bcb9324ac8b7b92465be3076f1e47c61a601a0dc"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "failed",
+        "prove": "not_run",
+        "verdict": "pass",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-termination",
+      "case": "termination/term-main-nonzero",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        ".prove-failure": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elf": "0abf629aa833b4432a6e7b390984c0933200230331a0f17e69168ddcb246b9eb"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "failed",
+        "prove": "refused",
+        "verdict": "pass",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    },
+    {
+      "batch": "evidence/vendor-103-full/sp1/full-termination",
+      "case": "termination/term-trap",
+      "files": {
+        ".outcome": "2056a28ea38a000f3a3328cb7fabe330638d3258affe1a869e3f92986222d997",
+        "elf": "14d1ce0c86239f6a02fca8950ec352e672416d017366e0b4c02d8322b591b8d3"
+      },
+      "mode": "full",
+      "result": {
+        "execution": "infrastructure_error",
+        "prove": "not_run",
+        "reason": "execute: Operation timed out after 600s",
+        "verdict": "infrastructure_error",
+        "verify": "not_run"
+      },
+      "revision": "85bc8a422b9a4bb0a68fb38b8817d2a21023699e",
+      "vendor": "ere-sp1"
+    }
+  ],
+  "source": "separate selected-shard audit"
+}

@@ -1,0 +1,139 @@
+{
+  "zkvm": "reference",
+  "suite": "act4-misaligned",
+  "total": 18,
+  "passed": [
+    "aligned-beq",
+    "aligned-bge",
+    "aligned-bgeu",
+    "aligned-blt",
+    "aligned-bltu",
+    "aligned-bne",
+    "aligned-jal",
+    "aligned-jalr-2mod4",
+    "aligned-jalr-3mod4",
+    "misaligned-beq",
+    "misaligned-bge",
+    "misaligned-bgeu",
+    "misaligned-blt",
+    "misaligned-bltu",
+    "misaligned-bne",
+    "misaligned-jal",
+    "misaligned-jalr-2mod4",
+    "misaligned-jalr-3mod4"
+  ],
+  "failed": [],
+  "prove_failed": [],
+  "verify_failed": [],
+  "prove_not_tested": [],
+  "case_results": {
+    "aligned-beq": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "aligned-bge": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "aligned-bgeu": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "aligned-blt": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "aligned-bltu": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "aligned-bne": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "aligned-jal": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "aligned-jalr-2mod4": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "aligned-jalr-3mod4": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "misaligned-beq": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "misaligned-bge": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "misaligned-bgeu": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "misaligned-blt": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "misaligned-bltu": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "misaligned-bne": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "misaligned-jal": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "misaligned-jalr-2mod4": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "misaligned-jalr-3mod4": {
+      "execution": "failed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    }
+  }
+}

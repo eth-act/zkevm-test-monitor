@@ -1,0 +1,34 @@
+[
+  {
+    "artifact": "vendor-102-full/openvm/gpu-isa/ere/results-act4-standard-isa.json",
+    "case_count": 72,
+    "history_file": "results/history/openvm-ere-act4-standard.json",
+    "mode": "full",
+    "new_rows": 1,
+    "old_rows": 3
+  },
+  {
+    "artifact": "vendor-102-full/pico/gpu-isa/ere/results-act4-misaligned.json",
+    "case_count": 18,
+    "history_file": "results/history/pico-ere-act4-misaligned.json",
+    "mode": "full",
+    "new_rows": 1,
+    "old_rows": 0
+  },
+  {
+    "artifact": "vendor-102-full/pico/gpu-isa/ere/results-act4-standard-isa.json",
+    "case_count": 72,
+    "history_file": "results/history/pico-ere-act4-standard.json",
+    "mode": "full",
+    "new_rows": 1,
+    "old_rows": 1
+  },
+  {
+    "artifact": "vendor-102-full/zisk/gpu-isa/ere/results-act4-standard-isa.json",
+    "case_count": 72,
+    "history_file": "results/history/zisk-ere-act4-standard.json",
+    "mode": "full",
+    "new_rows": 1,
+    "old_rows": 2
+  }
+]

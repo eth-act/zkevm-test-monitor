@@ -1,0 +1,8 @@
+77	OPEN	true	reference/static-library	fidelity/spec-decisions	e7e0b38601d16869e2a8beaa7c5bc7a7a40be269	https://github.com/eth-act/zkevm-standards/pull/77
+78	OPEN	true	reference/static-library	fidelity/reference	76b1d8ff244c697df10accbc63d4f53be91cc0d8	https://github.com/eth-act/zkevm-standards/pull/78
+87	OPEN	true	standards-guard-regions	fidelity/monitor	c575375cfb57dea7cbe6a6ea793fe5e22ba2dd4b	https://github.com/eth-act/zkevm-test-monitor/pull/87
+88	OPEN	true	fidelity/monitor	fidelity/reference-integration	85bc8a422b9a4bb0a68fb38b8817d2a21023699e	https://github.com/eth-act/zkevm-test-monitor/pull/88
+89	OPEN	true	fidelity/monitor	fidelity/type2	c4add56b6e5413a187a68e3b369c2d06e6ca4f9a	https://github.com/eth-act/zkevm-test-monitor/pull/89
+90	OPEN	true	fidelity/reference-integration	fidelity/lto	4a5658b61a8f5312d4d933286f4c74b651539110	https://github.com/eth-act/zkevm-test-monitor/pull/90
+91	OPEN	true	fidelity/reference-integration	fidelity/runtime-assertion	78afe85ff2a4b39bb6083158d6000269cc62c4d5	https://github.com/eth-act/zkevm-test-monitor/pull/91
+92	OPEN	true	fidelity/reference-integration	fidelity/measured-results	63fd2e69eb69d7f392569d6feddc828d549b9ad6	https://github.com/eth-act/zkevm-test-monitor/pull/92

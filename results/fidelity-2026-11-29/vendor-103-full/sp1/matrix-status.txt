@@ -1,0 +1,1 @@
+not_run	accelerators/accel-bls12-g2-msm	resource_limit

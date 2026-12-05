@@ -1,0 +1,64 @@
+{
+  "zkvm": "reference",
+  "suite": "eth-act-standards",
+  "total": 6,
+  "passed": [
+    "accel-blake2f",
+    "accel-keccak256",
+    "accel-modexp",
+    "accel-ripemd160",
+    "accel-sha256",
+    "io-echo"
+  ],
+  "failed": [],
+  "prove_failed": [],
+  "verify_failed": [],
+  "prove_not_tested": [],
+  "case_results": {
+    "accelerators/accel-blake2f": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "accelerators/accel-keccak256": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "accelerators/accel-modexp": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "accelerators/accel-ripemd160": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "accelerators/accel-sha256": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    },
+    "io/io-echo": {
+      "execution": "passed",
+      "prove": "not_run",
+      "verify": "not_run",
+      "verdict": "pass"
+    }
+  },
+  "groups": {
+    "accel-blake2f": "accelerators",
+    "accel-keccak256": "accelerators",
+    "accel-modexp": "accelerators",
+    "accel-ripemd160": "accelerators",
+    "accel-sha256": "accelerators",
+    "io-echo": "io"
+  },
+  "details": {}
+}

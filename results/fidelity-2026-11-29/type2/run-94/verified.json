@@ -1,0 +1,66 @@
+[
+  {
+    "name": "aligned",
+    "prove_secs": 0.681614251,
+    "statements": [
+      {
+        "accepted": true,
+        "claimed_exit_code": 0
+      },
+      {
+        "accepted": false,
+        "claimed_exit_code": 1
+      },
+      {
+        "accepted": false,
+        "claimed_exit_code": 2
+      }
+    ],
+    "success_only_verifier": {
+      "output": [
+        97,
+        108,
+        105,
+        103,
+        110,
+        101,
+        100
+      ],
+      "status": "passed"
+    },
+    "verified_exit_code": 0,
+    "verified_output": [
+      97,
+      108,
+      105,
+      103,
+      110,
+      101,
+      100
+    ]
+  },
+  {
+    "name": "panic-abort",
+    "prove_secs": 0.671831535,
+    "statements": [
+      {
+        "accepted": false,
+        "claimed_exit_code": 0
+      },
+      {
+        "accepted": true,
+        "claimed_exit_code": 1
+      },
+      {
+        "accepted": false,
+        "claimed_exit_code": 2
+      }
+    ],
+    "success_only_verifier": {
+      "detail": "zkVM method error: Execution failed with exit code: 1",
+      "status": "rejected"
+    },
+    "verified_exit_code": 1,
+    "verified_output": []
+  }
+]
