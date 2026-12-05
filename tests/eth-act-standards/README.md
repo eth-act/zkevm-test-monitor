@@ -351,3 +351,29 @@ tests follow the EVM precompile:
   return a failure status, or it can return success with `verified == false`. The test sets the
   flag to the opposite of the expected result before each call, so a function that returns success
   without writing the flag fails.
+
+### Scoped SP1 G2 MSM evidence
+
+`G2_MSM_SHARDS=1 ./run eth-act-standards-tests sp1` builds and executes only
+the G2 MSM shards, with no history update. Shard ELFs and `g2-msm-shards.json`
+appear in `out/sp1/elfs/eth-act-standards-g2-msm-shards/`; run results go in
+`out/sp1/g2-msm-shards/`. The manifest identifies each original zero-based
+case, its label, expectation, pair count, and hashes of the checked bytes.
+The usual run still builds the original monolithic guest.
+
+The first original call is isolated as the one-pair control
+`accel-bls12-g2-msm-shard-0000-0000`. The other calls are partitioned in
+order by a target of 256 pairs per guest, not by a measured memory cap.
+The 256-, 512- and 1024-pair calls each get their own shard. If a
+multi-call shard exceeds the allocation, rebuild with `G2_MSM_PAIR_BUDGET=1`
+and select the affected original calls using `TESTS` (for example
+`accel-bls12-g2-msm-shard-0001-0001` selects just case 1). A single call
+that still does not fit remains resource-limited.
+
+Prove only after a dedicated allocation preflight, using `ACT4_MODE=full`,
+`JOBS=1`, a single assigned `ERE_GPU_DEVICES=device=<GPU UUID>`, and equal
+`ERE_DOCKER_MEMORY` and `ERE_DOCKER_MEMORY_SWAP` limits. Begin with the
+one-pair control; keep stage results, manifest, and ELF hashes separate from
+the historical monolithic result. Even verifying all shards does not verify
+the original monolithic ELF.
+
