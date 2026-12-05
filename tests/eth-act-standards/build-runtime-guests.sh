@@ -174,6 +174,6 @@ elif group_selected "$GROUPS_LIST" library; then
 fi
 echo "Static checks of $(basename "$VENDOR_LIB")${VENDOR_LD:+ and $(basename "$VENDOR_LD")}, and of the guest ELFs:"
 python3 "$HERE/tools/static_checks.py" --library "$VENDOR_LIB" "${SCRIPT_ARG[@]}" "${VALIDATE_ARGS[@]}" \
-  "${STATIC_ARGS[@]}" "$OUT"
+  --standards-dir "$STANDARDS" "${STATIC_ARGS[@]}" "$OUT"
 
 echo "Built $count runtime guest ELFs for $ZKVM in $OUT"

@@ -540,6 +540,12 @@ fn setup_termination(kind: zkVMKind, err: &anyhow::Error) -> Termination {
     if DOCKER_IMAGE_TAG != "4d21321" {
         return Termination::HostError;
     }
+    let message = vm_message(err);
+    if kind == zkVMKind::Zisk
+        && message == Some("ROM transpilation failed: ELF type is 0x3, expected ET_EXEC (statically linked executable)")
+    {
+        return Termination::Rejected;
+    }
     let prefix = match (kind, kind.sdk_version()) {
         // Each adapter wraps only the input decoder here. These errors happen
         // before the prover changes to the rejected program.
@@ -548,7 +554,7 @@ fn setup_termination(kind: zkVMKind, err: &anyhow::Error) -> Termination {
         (zkVMKind::OpenVM, "v2.1.0-preview") => "Decode elf failed: ",
         _ => return Termination::HostError,
     };
-    match vm_message(err).and_then(|message| message.strip_prefix(prefix)) {
+    match message.and_then(|message| message.strip_prefix(prefix)) {
         Some(reason) if !reason.is_empty() => Termination::Rejected,
         _ => Termination::HostError,
     }
@@ -687,6 +693,21 @@ mod tests {
         let timeout = EreError::Timeout { timeout: Duration::from_secs(1) }.into();
         assert_eq!(setup_termination(kind, &timeout), Termination::HostError);
         assert_eq!(setup_termination(kind, &anyhow!("docker: no such image")), Termination::HostError);
+        let transpile = EreError::zkVM("Transpile elf failed: RVR returned an error".into()).into();
+        assert_eq!(setup_termination(zkVMKind::OpenVM, &transpile), Termination::HostError);
+        for (kind, message) in [
+            (zkVMKind::OpenVM, "Decode elf failed: Not a 64-bit ELF"),
+            (zkVMKind::Pico, "Initialize prover failed: invalid ELF: must be executable"),
+            (zkVMKind::Zisk, "ROM transpilation failed: ELF type is 0x3, expected ET_EXEC (statically linked executable)"),
+        ] {
+            let rejection = EreError::zkVM(message.into()).into();
+            assert_eq!(setup_termination(kind, &rejection), Termination::Rejected);
+            assert_eq!(setup_termination(zkVMKind::SP1, &rejection), Termination::HostError);
+            if kind == zkVMKind::Zisk {
+                let generic = EreError::zkVM(format!("{message}: host failure").into()).into();
+                assert_eq!(setup_termination(kind, &generic), Termination::HostError);
+            }
+        }
     }
 
     fn backend(kind: &str, standards: bool) -> EreBackend {

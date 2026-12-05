@@ -184,6 +184,25 @@ done
 
 fi
 
+# Record unavailable cases in the original group's manifest without building a
+# replacement guest. The reason accompanies the per-case verdict.
+record_not_tested() {
+  local group=$1 stem=$2 reason=$3
+  rm -f "$TESTS/rv64i/$group/$stem.c"
+  mkdir -p "$OUT/$group"
+  python3 - "$OUT/$group/static-results.json" "$group" "$stem" "$reason" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+path, group, name, reason = sys.argv[1:]
+path = Path(path)
+cases = json.loads(path.read_text()) if path.exists() else []
+cases.append(dict(name=name, group=group, passed=False, not_tested=True, detail=reason))
+path.write_text(json.dumps(cases, indent=2) + "\n")
+PY
+}
+
 # mem-link-<fn> checks that the library's strong <fn> wins symbol resolution
 # against a weak <fn> in the guest. Acceleration is optional.
 VENDOR_SYMS=$(riscv64-unknown-elf-nm -g --defined-only "$VENDOR_LIB")
@@ -250,7 +269,7 @@ for group in $GROUPS_LIST; do
     # cat, not cp: ACT's build cache may leave the ELFs as symlinks.
     cat "$elf" > "$OUT/$group/$name.elf"
     # From the test tree: the build drops some sidecars there (guard-stack-*).
-    for vector in input expected outcome prove-failure; do
+    for vector in input expected outcome prove-failure control; do
       if [ -f "$TESTS/rv64i/$group/$name.$vector" ]; then
         cp "$TESTS/rv64i/$group/$name.$vector" "$OUT/$group/$name.$vector"
       fi
