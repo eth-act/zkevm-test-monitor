@@ -34,7 +34,11 @@ PLATFORM_DIR="/platform"
 STANDARDS="/zkevm-standards/standards"
 source "$HERE/tools/guest-results.sh"
 source "$HERE/build-groups.sh"
-GROUPS_LIST=$(normalize_build_groups "${BUILD_GROUPS-io accelerators memory termination elf layout guard}")
+if [ "${G2_MSM_SHARDS:-0}" = 1 ]; then
+  GROUPS_LIST=accelerators
+else
+  GROUPS_LIST=$(normalize_build_groups "${BUILD_GROUPS-io accelerators memory termination elf layout guard}")
+fi
 for group in $GROUPS_LIST; do
   case "$group" in
     library|runtime|runtime-lld) echo "ACT builder cannot build $group" >&2; exit 2 ;;
@@ -163,9 +167,11 @@ if grep -q csrr "$TESTS/env/c_test_start.S"; then
   echo "error: ACT's c_test_start.S has a CSR access that the rv64im_zicclsm build cannot assemble" >&2
   exit 1
 fi
-for group in $GROUPS_LIST; do
-  cp -r "$HERE/$group" "$TESTS/rv64i/$group"
-done
+if [ "${G2_MSM_SHARDS:-0}" != 1 ]; then
+  for group in $GROUPS_LIST; do
+    cp -r "$HERE/$group" "$TESTS/rv64i/$group"
+  done
+fi
 # elf-text-data keeps data in the executable segment, which only a PF_X | PF_R
 # zkVM allows.
 if [ "$ELF_EXEC_PERM" = x ]; then
@@ -235,15 +241,30 @@ if group_selected "$GROUPS_LIST" termination && ! grep -Eqx "[0-9a-f]+ [TW] abor
   record_not_tested termination term-abort "The vendor archive provides no abort runtime entry point"
 fi
 
-if group_selected "$GROUPS_LIST" accelerators; then
+if [ "${G2_MSM_SHARDS:-0}" = 1 ]; then
   UV_CACHE_DIR=/cache/uv uv run --no-project --with pycryptodome --with ecdsa \
-  "$HERE/tools/gen_accel_vectors.py" --out "$TESTS/rv64i/accelerators/vectors" --cache /cache/vectors
+    "$HERE/tools/gen_accel_vectors.py" --cache /cache/vectors \
+    --g2-msm-shards "$TESTS/rv64i/accelerators" \
+    --g2-msm-pair-budget "${G2_MSM_PAIR_BUDGET:-256}"
+  cp "$HERE/accelerators/accel.h" "$TESTS/rv64i/accelerators/"
+elif group_selected "$GROUPS_LIST" accelerators; then
+  UV_CACHE_DIR=/cache/uv uv run --no-project --with pycryptodome --with ecdsa \
+    "$HERE/tools/gen_accel_vectors.py" --out "$TESTS/rv64i/accelerators/vectors" --cache /cache/vectors
 fi
 
 (cd /act4 && uv run act "$DUT/test_config.yaml" --workdir "$WORK/act" --test-dir "$TESTS" \
   --extensions "$(echo $GROUPS_LIST | tr ' ' ',')")
 
 ELF_ROOT="$WORK/act/$ZKVM-eth-act-standards/elfs/rv64i"
+
+if [ "${G2_MSM_SHARDS:-0}" = 1 ]; then
+  for src in "$TESTS/rv64i/accelerators"/accel-bls12-g2-msm-shard-*.c; do
+    if [ ! -f "$ELF_ROOT/accelerators/$(basename "$src" .c).elf" ]; then
+      echo "error: ACT4 did not build $(basename "$src")" >&2
+      exit 1
+    fi
+  done
+fi
 
 # Each mem-link-<fn> ELF must resolve <fn> to the vendor's strong definition
 # (pass) or to the guest's decoy_<fn> (fail). Any other weak definition, such
@@ -306,3 +327,7 @@ EOF
 fi
 
 echo "Built $count eth-act standards test ELFs for $ZKVM in $OUT"
+
+if [ "${G2_MSM_SHARDS:-0}" = 1 ]; then
+  cp "$TESTS/rv64i/accelerators/g2-msm-shards.json" "$OUT/"
+fi
