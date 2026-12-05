@@ -9,7 +9,7 @@ zkvms/<zkvm>/standards/profile.json is a memory profile of the zkVM reference
 symbols for the stack and the heap, or null). The stack range depends on the
 linked ELF, so the profile leaves it empty; this writes OUT with `stack` set to
 [stack_bottom, stack_top) from the ELF's symbol table when both symbols are
-named, and without the monitor-only keys, ready for `zkvm-run --validate`.
+named, and without the monitor-only keys, ready for `sail-elf-check --validate`.
 Exits 1 if a named stack symbol is missing from the ELF.
 """
 import json
