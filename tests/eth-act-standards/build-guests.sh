@@ -12,7 +12,7 @@
 #   /zkevm-standards          eth-act/zkevm-standards at the pinned commit (read-only)
 #   /cache                    download cache for the accelerator vector sources and uv
 #
-# Every <group>/<name>.c (group: io, accelerators, memory) becomes
+# Every <group>/<name>.c (group: io, accelerators, memory, termination) becomes
 # <out-dir>/<group>/<name>.elf. The test vectors <name>.input, <name>.expected
 # and <name>.outcome are copied next to the ELF, and <group>/write_io_vectors.py
 # writes the rest of the I/O vectors.
@@ -23,7 +23,7 @@ ZKVM="${1:?usage: build-guests.sh <zkvm> <out-dir>}"
 OUT="${2:?usage: build-guests.sh <zkvm> <out-dir>}"
 PLATFORM_DIR="/platform"
 STANDARDS="/zkevm-standards/standards"
-GROUPS_LIST="io accelerators memory"
+GROUPS_LIST="io accelerators memory termination"
 
 if [ ! -f "$STANDARDS/io-interface/zkvm_io.h" ]; then
   echo "error: $STANDARDS has no zkvm_io.h; mount eth-act/zkevm-standards at /zkevm-standards" >&2
@@ -165,6 +165,17 @@ else
       } > "$src.stub" && mv "$src.stub" "$src"
     fi
   done
+  # A vendor without abort still builds a normal-return negative control.
+  if ! grep -Eqx "[0-9a-f]+ T abort" <<< "$VENDOR_SYMS"; then
+    echo "note: $(basename "$VENDOR_LIB") has no abort, so term-abort fails"
+    src="$TESTS/rv64i/termination/term-abort.c"
+    { sed -n '1,/END_TEST_CONFIG/p' "$src"
+      echo "/* The vendor library has no abort: the program finishes normally, so the test fails. */"
+      echo '#include "termination.h"'
+      echo 'int main(void) { write_pass_marker(); return 0; }'
+    } > "$src.stub" && mv "$src.stub" "$src"
+  fi
+
   generate_vectors --out "$TESTS/rv64i/accelerators/vectors"
 fi
 
@@ -205,7 +216,7 @@ for group in $GROUPS_LIST; do
     name=$(basename "$elf" .elf)
     # cat, not cp: ACT's build cache may leave the ELFs as symlinks.
     cat "$elf" > "$OUT/$group/$name.elf"
-    for vector in input expected outcome; do
+    for vector in input expected outcome prove-failure; do
       if [ -f "$HERE/$group/$name.$vector" ]; then
         cp "$HERE/$group/$name.$vector" "$OUT/$group/$name.$vector"
       fi
