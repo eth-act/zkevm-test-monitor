@@ -3,13 +3,14 @@
   "suite": "eth-act-standards",
   "runs": [
     {
-      "date": "2026-12-04T18:36:20Z",
+      "date": "2026-12-04T21:03:42Z",
       "commit": "61ea8655",
       "library_commit": "61ea8655",
-      "monitor_commit": "dfac1dee",
+      "monitor_commit": "3dfbe1c6",
       "standards_commit": "d1191c57b5c19c13e4ad3520adf08fa75bb8db4d",
       "isa": "RV64IM_Zicclsm",
-      "mode": "execute",
+      "mode": "full",
+      "resource": "gpu",
       "total": 53,
       "passed": [
         "accel-keccak256",
@@ -41,7 +42,6 @@
         "mem-link-memcpy",
         "mem-link-memmove",
         "mem-link-memset",
-        "mem-memcmp",
         "mem-memcpy",
         "mem-memmove",
         "mem-memset"
@@ -69,13 +69,16 @@
         "accel-sha256"
       ],
       "prove_failed": [],
+      "prove_incomplete": [
+        "mem-memcmp"
+      ],
       "verify_failed": [],
       "expected_failures": [
         "accel-null-bn254-g1-add-result",
         "accel-null-keccak256-output",
         "accel-null-sha256-data"
       ],
-      "has_proving": false,
+      "has_proving": true,
       "groups": {
         "accel-blake2f": "accelerators",
         "accel-bls12-g1-add": "accelerators",
@@ -151,9 +154,10 @@
         "accel-secp256k1-ecrecover": "guest terminated abnormally (no error code): guest execution failed: Failed to execute instruction: Panic called with message: ACT4 self-check failed",
         "accel-secp256k1-verify": "guest terminated abnormally (no error code): guest execution failed: Failed to execute instruction: Panic called with message: ACT4 self-check failed",
         "accel-secp256r1-verify": "guest terminated abnormally (no error code): guest execution failed: Failed to execute instruction: Panic called with message: ACT4 self-check failed",
-        "accel-sha256": "guest terminated abnormally (no error code): guest execution failed: Failed to execute instruction: Panic called with message: ACT4 self-check failed"
+        "accel-sha256": "guest terminated abnormally (no error code): guest execution failed: Failed to execute instruction: Panic called with message: ACT4 self-check failed",
+        "mem-memcmp": "Execution passed. The host killed the continuation prover at the 112 GiB RAM limit during proof serialization. No complete proof was written; verification did not run."
       },
-      "notes": "LambdaVM's own guest I/O, Keccak and DMA memory operations, via a monitor C adapter (software memcmp). Unsupported accelerators return an error; no software crypto substitutes."
+      "notes": "Combined noere results at the same LambdaVM and standards pins: 24 monolithic GPU proofs and 7 native continuation GPU proofs verified. The guest adapter uses LambdaVM's own I/O, Keccak and DMA (software memcmp); unsupported accelerators return an error without software crypto substitutes."
     }
   ]
 }
