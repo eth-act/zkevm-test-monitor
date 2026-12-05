@@ -270,7 +270,7 @@ for group in $GROUPS_LIST; do
     # cat, not cp: ACT's build cache may leave the ELFs as symlinks.
     cat "$elf" > "$OUT/$group/$name.elf"
     # From the test tree: the build drops some sidecars there (guard-stack-*).
-    for vector in input expected outcome prove-failure; do
+    for vector in input expected outcome prove-failure control; do
       if [ -f "$TESTS/rv64i/$group/$name.$vector" ]; then
         cp "$TESTS/rv64i/$group/$name.$vector" "$OUT/$group/$name.$vector"
       fi

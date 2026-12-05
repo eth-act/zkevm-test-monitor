@@ -3,7 +3,7 @@
 its linker script and the built guest ELFs, checked without running them.
 
 Usage:
-    static_checks.py --library LIB [--linker-script LD] --probe-object O
+    static_checks.py --library LIB --standards-dir DIR [--linker-script LD] --probe-object O
         [--zkvm-run ZKVM_RUN --profile PROFILE] <out-dir>
 
 build-runtime-guests.sh runs it after build-guests.sh built the ACT4 guests
@@ -18,6 +18,7 @@ Writes <out-dir>/library/static-results.json: a list of verdicts
 records as tests. The checks are in group "library":
 
     lib-archive              the library is an ar archive of RISC-V ELF64 objects
+    lib-exports              the archive defines _start and the required C interfaces
     lib-linker-script        the zkVM supplies a linker script with the library
     lib-script-phdrs         the linker script has a PHDRS declaration
     lib-entry[-lld]          e_entry is _start in every runtime ELF
@@ -57,6 +58,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent.parent
 EM_RISCV = 243
 PT_LOAD = 1
+ET_REL = 1
 PF_X, PF_W, PF_R = 1, 2, 4
 SHT_SYMTAB = 2
 STB_GLOBAL, STB_WEAK = 1, 2
@@ -79,9 +81,10 @@ PROBE_SYMBOLS = {
 class Elf:
     """The parts of a little-endian ELF64 file that the checks read."""
 
-    def __init__(self, path):
-        data = Path(path).read_bytes()
-        if data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
+    def __init__(self, path, *, data=None):
+        if data is None:
+            data = Path(path).read_bytes()
+        if not data.startswith(b"\x7fELF\x02\x01"):
             raise ValueError(f"{Path(path).name} is not a little-endian ELF64 file")
         (self.type, self.machine, _, self.entry, phoff, shoff, _, _, phentsize, phnum,
          shentsize, shnum, shstrndx) = struct.unpack_from("<HHIQQQIHHHHHH", data, 16)
@@ -142,20 +145,51 @@ def archive_members(path):
     return members
 
 
-def check_archive(library):
-    """Each zkVM vendor must provide a static library (.a archive) targeting
-    their zkVM: an ar archive whose object members are RISC-V ELF64 objects."""
+def required_exports(standards_dir):
+    """Names declared by the pinned C interfaces, plus the required entry point."""
+    def prototypes(path, signature):
+        text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", path.read_text(), flags=re.S)
+        return set(re.findall(rf"^[ \t]*{signature}\s*\([^;{{}}]*\)\s*;", text, flags=re.M))
+
+    io = standards_dir / "io-interface" / "zkvm_io.h"
+    io_names = {"read_input", "write_output"}
+    absent = io_names - prototypes(io, r"void\s+(read_input|write_output)")
+    if absent:
+        raise ValueError(f"{io}: missing prototypes for {', '.join(sorted(absent))}")
+    accelerators = standards_dir / "c-interface-accelerators" / "zkvm_accelerators.h"
+    accel_names = prototypes(accelerators, r"zkvm_status\s+(zkvm_\w+)")
+    if not accel_names:
+        raise ValueError(f"{accelerators}: no zkvm_status accelerator prototypes")
+    return {"_start"} | io_names | accel_names
+
+
+def check_archive(library, exports):
+    """Separate archive format and required export diagnostics."""
     members = archive_members(library)
     if members is None:
-        return [f"{Path(library).name} is not an ar archive"]
-    objects = [(name, body) for name, body in members if body[:4] == b"\x7fELF"]
+        errors = [f"{Path(library).name} is not an ar archive"]
+        return errors, errors
+    objects = [(name, body) for name, body in members if body.startswith(b"\x7fELF")]
     if not objects:
-        return [f"{Path(library).name} has no ELF object"]
+        errors = [f"{Path(library).name} has no ELF object"]
+        return errors, errors
     other = [name for name, body in objects
-             if body[4] != 2 or struct.unpack_from("<H", body, 18)[0] != EM_RISCV]
+             if len(body) < 20 or body[4] != 2 or struct.unpack_from("<H", body, 18)[0] != EM_RISCV]
     if other:
-        return [f"{len(other)} of {len(objects)} objects are not RISC-V ELF64 objects (first: {other[0]})"]
-    return []
+        errors = [f"{len(other)} of {len(objects)} objects are not RISC-V ELF64 objects (first: {other[0]})"]
+        return errors, errors
+
+    needed = set(exports)
+    for name, body in objects:
+        try:
+            elf = Elf(name, data=body)
+        except (ValueError, IndexError, struct.error) as error:
+            return [], [f"{name}: cannot read ELF symbols: {error}"]
+        if elf.type == ET_REL:
+            needed.difference_update(elf.symbols)
+        if not needed:
+            break
+    return [], [f"not defined: {', '.join(sorted(needed))}"] if needed else []
 
 
 def guest_elfs(out):
@@ -304,6 +338,7 @@ def link_failure(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--library", required=True)
+    parser.add_argument("--standards-dir", type=Path, required=True, help="directory containing the pinned standards")
     parser.add_argument("--linker-script")
     parser.add_argument("--probe-object")
     parser.add_argument("--library-link-dir", type=Path, help="runtime link artifacts for library checks")
@@ -314,8 +349,11 @@ def main():
     args = parser.parse_args()
     if (args.zkvm_run is None) != (args.profile is None):
         parser.error("--zkvm-run and --profile go together")
-
     if not args.runtime_only:
+        try:
+            exports = required_exports(args.standards_dir)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
         if not args.probe_object:
             parser.error("--probe-object is required for library checks")
         check_probe_object(args.probe_object)
@@ -323,11 +361,15 @@ def main():
     script = args.linker_script
     no_script = ["the zkVM supplies no linker script"]
 
-    results = [] if args.runtime_only else [
-        verdict("lib-archive", check_archive(args.library)),
-        verdict("lib-linker-script", [] if script else no_script),
-        verdict("lib-script-phdrs", check_phdrs(script) if script else no_script),
-    ]
+    results = []
+    if not args.runtime_only:
+        archive_failures, export_failures = check_archive(args.library, exports)
+        results = [
+            verdict("lib-archive", archive_failures),
+            verdict("lib-exports", export_failures),
+            verdict("lib-linker-script", [] if script else no_script),
+            verdict("lib-script-phdrs", check_phdrs(script) if script else no_script),
+        ]
     for linker, group, suffix in LINKERS:
         elfs = []
         for path in sorted((args.out / group).glob("*.link-error")):
