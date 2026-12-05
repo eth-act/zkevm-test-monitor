@@ -301,6 +301,49 @@ for group in $GROUPS_LIST; do
     python3 "$HERE/$group/write_io_vectors.py" "$OUT/$group"
   fi
 done
+# A GNU LTO version of the weak-symbol control uses the same vendor archive,
+# layout and default link flags. Its assembly-level call deliberately survives
+# optimization. Preserve link and symbol evidence for every measured artifact.
+if group_selected "$GROUPS_LIST" memory; then
+  name=mem-link-memcpy-lto
+  case " $MISSING_ACCEL " in
+    *" memcpy "*) record_not_tested memory "$name" "The archive has no strong memcpy acceleration symbol" ;;
+    *)
+      elf="$OUT/memory/$name.elf"
+      riscv64-unknown-elf-gcc-gnu11 -march=rv64im_zicclsm -mabi=lp64 -mcmodel=medany \
+        -O2 -flto -ffreestanding -nostdlib -nostartfiles -static -Wl,--no-relax \
+        -I"$DUT" -T "$DUT/link.ld" "$HERE/memory/lto/$name.c" -o "$elf" \
+        > "$OUT/memory/$name.link.log" 2>&1
+      riscv64-unknown-elf-nm "$elf" > "$OUT/memory/$name.nm"
+      riscv64-unknown-elf-objdump --disassemble=main "$elf" > "$OUT/memory/$name.objdump"
+      kind=$(awk '$3 == "memcpy" {print $2}' "$OUT/memory/$name.nm")
+      addr=$(awk '$3 == "memcpy" {print $1}' "$OUT/memory/$name.nm")
+      decoy=$(awk '$3 == "decoy_memcpy" {print $1}' "$OUT/memory/$name.nm")
+      if [ "$kind" != T ] && { [ -z "$addr" ] || [ "$addr" != "$decoy" ]; }; then
+        echo "error: $name resolved memcpy to an unrecognized implementation" >&2
+        exit 1
+      fi
+      if ! awk -v target="$addr" '
+        BEGIN { sub(/^0+/, "", target) }
+        $3 == "jalr" {
+          for (i = 4; i < NF; i++) {
+            if ($i == "#") {
+              address = $(i + 1)
+              sub(/^0+/, "", address)
+              if (address == target) retained = 1
+            }
+          }
+        }
+        END { exit !retained }
+      ' "$OUT/memory/$name.objdump"; then
+        echo "error: $name has no retained dynamic call to memcpy" >&2
+        exit 1
+      fi
+      cp "$HERE/memory/lto/$name.expected" "$OUT/memory/$name.expected"
+      count=$((count + 1))
+      ;;
+  esac
+fi
 if [ -n "$ELF_EXEC_PERM" ]; then
   # On a PF_X zkVM, a load from the executable segment terminates the program
   # abnormally.
