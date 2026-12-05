@@ -17,8 +17,8 @@ it) and `boot_addr` (a fixed boot address, or null).
   zkVM must reject it. A variant of elf-image that the zkVM loads anyway runs
   a guest that passes.
 
-This script writes no `.outcome`: build-guests.sh labels each variant with
-the verdict of the zkVM reference's loader (`zkvm-run --validate`).
+The accept/reject prefixes record the independent expected outcome. The builder
+writes the corresponding sidecar and separately compares reference validation.
 
 A variant that needs a new program header gets a copy of the program header
 table at the end of the file, with the new entry; e_phoff and e_phnum point

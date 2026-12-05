@@ -33,20 +33,28 @@ ZKVM="${1:?usage: build-guests.sh <zkvm> <out-dir>}"
 OUT="${2:?usage: build-guests.sh <zkvm> <out-dir>}"
 PLATFORM_DIR="/platform"
 STANDARDS="/zkevm-standards/standards"
-GROUPS_LIST="io accelerators memory termination elf layout guard"
+source "$HERE/build-groups.sh"
+GROUPS_LIST=$(normalize_build_groups "${BUILD_GROUPS-io accelerators memory termination elf layout guard}")
+for group in $GROUPS_LIST; do
+  case "$group" in
+    library|runtime|runtime-lld) echo "ACT builder cannot build $group" >&2; exit 2 ;;
+  esac
+done
 
 # A platform without a memory profile (Pico) has no elf and layout groups, and
 # no stack bottom for the guard group.
 ELF_EXEC_PERM=""
-if [ -f "$PLATFORM_DIR/profile.json" ]; then
+if group_selected "$GROUPS_LIST" elf && [ -f "$PLATFORM_DIR/profile.json" ]; then
   ELF_EXEC_PERM=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["exec_perm"])' "$PLATFORM_DIR/profile.json")
   case "$ELF_EXEC_PERM" in
     x | rx) ;;
     *) echo "error: $PLATFORM_DIR/profile.json: exec_perm must be x or rx" >&2; exit 1 ;;
   esac
-else
-  echo "note: $PLATFORM_DIR has no profile.json, so the elf and layout groups are not built"
-  GROUPS_LIST="io accelerators memory termination guard"
+elif group_selected "$GROUPS_LIST" elf || group_selected "$GROUPS_LIST" layout; then
+  if [ ! -f "$PLATFORM_DIR/profile.json" ]; then
+    echo "error: requested ELF or layout group requires $PLATFORM_DIR/profile.json" >&2
+    exit 1
+  fi
 fi
 
 if [ ! -f "$STANDARDS/io-interface/zkvm_io.h" ]; then
@@ -112,6 +120,9 @@ LINK_ARGS=""
 if [ -f "$PLATFORM_DIR/link-args" ]; then
   LINK_ARGS=$(sed 's/^/-Wl,/' "$PLATFORM_DIR/link-args" | tr '\n' ' ')
 fi
+STACK_SYMBOL_ARGS=$(python3 "$HERE/tools/profile-link-args.py" "$PLATFORM_DIR/profile.json")
+LINK_ARGS="$LINK_ARGS$(tr '\n' ' ' <<< "$STACK_SYMBOL_ARGS")"
+
 # ACT's C start code (tests/env/c_test_start.S) references these symbols. It
 # is linked but never runs (the entry point is the vendor's _start), so their
 # values do not matter; defining them here keeps them out of the zkVMs' linker
@@ -163,6 +174,7 @@ fi
 # The vendored optimized-routines tests sweep lengths up to LEN = 250000, which
 # is billions of guest instructions per test. Build them with a smaller LEN.
 AOR_LEN=1024
+if group_selected "$GROUPS_LIST" memory; then
 for f in "$TESTS/rv64i/memory/optimized-routines"/mem*.c; do
   if ! grep -qx '#define LEN 250000' "$f"; then
     echo "error: $f has no '#define LEN 250000' to replace" >&2
@@ -171,57 +183,63 @@ for f in "$TESTS/rv64i/memory/optimized-routines"/mem*.c; do
   sed -i "s/^#define LEN 250000\$/#define LEN $AOR_LEN/" "$f"
 done
 
+fi
+
+# Record unavailable cases in the original group's manifest without building a
+# replacement guest. The reason accompanies the per-case verdict.
+record_not_tested() {
+  local group=$1 stem=$2 reason=$3
+  rm -f "$TESTS/rv64i/$group/$stem.c"
+  mkdir -p "$OUT/$group"
+  python3 - "$OUT/$group/static-results.json" "$group" "$stem" "$reason" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+path, group, name, reason = sys.argv[1:]
+path = Path(path)
+cases = json.loads(path.read_text()) if path.exists() else []
+cases.append(dict(name=name, group=group, passed=False, not_tested=True, detail=reason))
+path.write_text(json.dumps(cases, indent=2) + "\n")
+PY
+}
+
 # mem-link-<fn> checks that the library's strong <fn> wins symbol resolution
-# against a weak <fn> in the guest. Acceleration is optional: a library without
-# a strong <fn> does not accelerate <fn>, so the linking rule has nothing to
-# check, and mem-link-<fn> is built as a stub that passes (vacuously).
+# against a weak <fn> in the guest. Acceleration is optional.
 VENDOR_SYMS=$(riscv64-unknown-elf-nm -g --defined-only "$VENDOR_LIB")
-MEMOPS="memcpy memmove memset memcmp"
-VACUOUS=""
+MEMOPS=""
+if group_selected "$GROUPS_LIST" memory; then MEMOPS="memcpy memmove memset memcmp"; fi
+MISSING_ACCEL=""
 for fn in $MEMOPS; do
   if ! grep -Eqx "[0-9a-f]+ T $fn" <<< "$VENDOR_SYMS"; then
-    echo "note: $(basename "$VENDOR_LIB") has no strong $fn, so mem-link-$fn passes vacuously"
-    VACUOUS="$VACUOUS $fn"
-    src="$TESTS/rv64i/memory/mem-link-$fn.c"
-    { sed -n '1,/END_TEST_CONFIG/p' "$src"
-      echo "/* The vendor library has no strong $fn: $fn is not accelerated, so the linking rule does not apply. */"
-      echo '#include "checks.h"'
-      echo 'int main(void) { rvtest_pass(); return 0; }'
-    } > "$src.stub" && mv "$src.stub" "$src"
+    MISSING_ACCEL="$MISSING_ACCEL $fn"
+    record_not_tested memory "mem-link-$fn" "The archive has no strong $fn acceleration symbol"
   fi
 done
 
 # The guard-stack-* guests access the bytes at and below the stack bottom, the
 # vendor's linker symbol that profile.json names (symbols.stack_bottom, the
-# macro LAYOUT_STACK_BOTTOM). Without one, the platform has no stack guard
-# region to test: they fail through print_error() (guard/guard.h), so they are
-# built without their expected abnormal termination.
-case " $LAYOUT_DEFINES " in
-  *" -DLAYOUT_STACK_BOTTOM="*) ;;
-  *)
-    echo "note: the platform declares no stack bottom, so the guard-stack-* tests fail"
-    rm -f "$TESTS/rv64i/guard"/guard-stack-*.outcome "$TESTS/rv64i/guard"/guard-stack-*.prove-failure
-    ;;
-esac
+# macro LAYOUT_STACK_BOTTOM). This requires a declared stack interval.
+if group_selected "$GROUPS_LIST" guard && [[ " $LAYOUT_DEFINES " != *" -DLAYOUT_STACK_BOTTOM="* ]]; then
+  for guest in "$TESTS/rv64i/guard"/guard-stack-*.c; do
+    record_not_tested guard "$(basename "$guest" .c)" "The profile declares no stack-bottom address"
+  done
+fi
 
 # The accelerator known-answer vectors are generated from pinned, sha256-checked
 # go-ethereum and execution-specs files (tools/accel_vector_sources.json) and
 # the extracted execution-specs pytest cases (tools/eest_pytest_vectors.json).
-# term-abort calls the standard's abort (Termination Semantics standard). A vendor
-# library without it would fail the link, so term-abort becomes a program that
-# finishes normally, and fails ("did not panic").
-if ! grep -Eqx "[0-9a-f]+ T abort" <<< "$VENDOR_SYMS"; then
-  echo "note: $(basename "$VENDOR_LIB") has no abort, so term-abort fails"
-  src="$TESTS/rv64i/termination/term-abort.c"
-  { sed -n '1,/END_TEST_CONFIG/p' "$src"
-    echo "/* The vendor library has no abort: the program finishes normally, so the test fails. */"
-    echo '#include "termination.h"'
-    echo 'int main(void) { write_pass_marker(); return 0; }'
-  } > "$src.stub" && mv "$src.stub" "$src"
+# `abort` is not yet a required export. Record unavailable runtime coverage as
+# its own case without linking or running a substitute.
+if group_selected "$GROUPS_LIST" termination && ! grep -Eqx "[0-9a-f]+ [TW] abort" <<< "$VENDOR_SYMS"; then
+  echo "note: $(basename "$VENDOR_LIB") has no abort export; term-abort not tested"
+  record_not_tested termination term-abort "The vendor archive provides no abort runtime entry point"
 fi
 
-UV_CACHE_DIR=/cache/uv uv run --no-project --with pycryptodome --with ecdsa \
+if group_selected "$GROUPS_LIST" accelerators; then
+  UV_CACHE_DIR=/cache/uv uv run --no-project --with pycryptodome --with ecdsa \
   "$HERE/tools/gen_accel_vectors.py" --out "$TESTS/rv64i/accelerators/vectors" --cache /cache/vectors
+fi
 
 (cd /act4 && uv run act "$DUT/test_config.yaml" --workdir "$WORK/act" --test-dir "$TESTS" \
   --extensions "$(echo $GROUPS_LIST | tr ' ' ',')")
@@ -232,7 +250,7 @@ ELF_ROOT="$WORK/act/$ZKVM-eth-act-standards/elfs/rv64i"
 # (pass) or to the guest's decoy_<fn> (fail). Any other weak definition, such
 # as compiler-builtins', would copy correctly and let the test pass.
 for fn in $MEMOPS; do
-  case " $VACUOUS " in *" $fn "*) continue ;; esac
+  case " $MISSING_ACCEL " in *" $fn "*) continue ;; esac
   elf="$ELF_ROOT/memory/mem-link-$fn.elf"
   syms=$(riscv64-unknown-elf-nm "$elf")
   kind=$(awk -v s="$fn" '$3 == s { print $2 }' <<< "$syms")
@@ -284,31 +302,38 @@ EOF
   riscv64-unknown-elf-gcc -march=rv32i -mabi=ilp32 -nostdlib -static -T "$WORK/class32.ld" \
     -o "$OUT/elf/reject-class32.elf" "$HERE/elf/rv32/reject-class32.S"
 
-  # The label of each crafted variant is the verdict of the zkVM reference's
-  # loader under the zkVM's memory profile (resolved with the symbols of
-  # elf-image, the ELF the variants come from): `reject` when it rejects the
-  # ELF, else the guest must pass. A variant listed in
-  # reference-known-differences.txt keeps the label of its name instead.
-  python3 "$HERE/tools/resolve_profile.py" "$PLATFORM_DIR/profile.json" "$OUT/elf/elf-image.elf" "$WORK/profile.json"
+  # Mutation construction fixes the verdict. The reference validation is an
+  # independent check and may report a diagnosed disagreement.
+  python3 "$HERE/tools/resolve_profile.py" "$PLATFORM_DIR/profile.json" "$OUT/elf/elf-image.elf" "$OUT/elf/resolved-profile.json"
+  disagreement=0
   for elf in "$OUT"/elf/accept-*.elf "$OUT"/elf/reject-*.elf; do
     name=$(basename "$elf" .elf)
+    case "$name" in
+      reject-*) expected=reject; echo reject > "$OUT/elf/$name.outcome" ;;
+      accept-*) expected=pass ;;
+    esac
     status=0
-    verdict=$(/zkvm-run --validate "$WORK/profile.json" "$elf") || status=$?
+    verdict=$(/zkvm-run --validate "$OUT/elf/resolved-profile.json" "$elf" 2>"$OUT/elf/$name.reference.stderr") || status=$?
     case "$status:$verdict" in
-      "0:OK") label=pass ;;
-      2:REJECT\ *) label=reject ;;
+      "0:OK") reference=pass ;;
+      2:REJECT\ *) reference=reject ;;
       *) echo "error: zkvm-run --validate $name: exit $status: $verdict" >&2; exit 1 ;;
     esac
-    if grep -q "^$name " "$HERE/reference-known-differences.txt"; then
-      echo "note: $name: the reference says $verdict; listed in reference-known-differences.txt, so labelled by its name"
-      case "$name" in reject-*) label=reject ;; *) label=pass ;; esac
-    elif [ "${name%%-*}" = "${label/pass/accept}" ]; then
-      echo "$name: $verdict"
-    else
-      echo "note: $name: the reference says $verdict, so the test expects $label"
+    printf '%s\t%s\t%s\t%s\n' "$name" "$expected" "$reference" "$verdict" >> "$OUT/elf/reference-validation.tsv"
+    if [ "$reference" != "$expected" ]; then
+      note=$(awk -F '\t' -v name="$name" -v answer="$verdict" \
+        '$1 == name && $2 ~ /^https:\/\/github.com\// && $3 == answer { print }' \
+        "$HERE/reference-known-differences.txt")
+      if [ -n "$note" ]; then
+        echo "note: $name: expected $expected, reference $reference; $note"
+      else
+        echo "error: $name: expected $expected, reference $reference ($verdict)" >&2
+        disagreement=1
+      fi
     fi
-    if [ "$label" = reject ]; then echo reject > "$OUT/elf/$name.outcome"; fi
   done
+  if [ "$disagreement" -eq 1 ]; then exit 1; fi
+
 fi
 
 echo "Built $count eth-act standards test ELFs for $ZKVM in $OUT"

@@ -257,12 +257,9 @@ The runtime guests (`runtime/*.c`, `runtime/*.cpp`) are plain C and C++ programs
 - The guests link with `--gc-sections`, like the ACT4 guests (see `build-guests.sh`).
 - A guest that does not link has no ELF. It is a failed test in its group, with the first error
   of the linker.
-- The backends report an ELF that the zkVM does not load as a host error, and a host error
-  makes the run invalid. A runtime ELF comes from the vendor's own library and linker script,
-  so a load error is a finding of the zkVM. The run script therefore passes
-  `--host-error-fails-test runtime,runtime-lld` to the runner: in these groups, a host error
-  fails only its test. On the ere path, such an ELF can cost ere's server timeout of 5 minutes:
-  SP1 does not load its four GNU ld ELFs.
+- A runtime ELF comes from the vendor's archive and linker script. The runner
+  retains the stage and diagnostic for a loader rejection or an infrastructure
+  error. An incomplete infrastructure run does not add history.
 
 Each guest defines `int main(void)` and checks a post-condition of the vendor's `_start` from
 `main`. When every check holds, the guest writes `PASS` with `write_output` and returns 0. Its
@@ -362,13 +359,11 @@ verdict, because an abnormal termination would pass these tests.
   `reject-entry-misaligned`, `reject-entry-outside`, `reject-entry-not-exec`, and, with
   `boot_addr`, `reject-entry-not-boot`.
 
-The zkVM reference labels each variant: `build-guests.sh` resolves the zkVM's profile with the
-symbols of `elf-image` (`tools/resolve_profile.py`) and runs `zkvm-run --validate` on the
-variant. The variant gets the outcome `reject` when the reference rejects it; otherwise the guest
-must pass. The build log prints each verdict, and a `note:` when it differs from the variant's
-name. A variant in `reference-known-differences.txt` keeps the label of its name
-(`accept-no-shdrs` and `accept-shdrs-altered`: the reference needs the symbol table,
-eth-act/zkevm-standards#54).
+The mutation defines the expected outcome. The builder resolves the profile
+from the unmodified `elf-image` and compares `zkvm-run --validate` against that
+outcome. It archives both verdicts, the resolved profile, and stderr. A
+disagreement stops the build unless its exact diagnostic matches a documented
+exception in `reference-known-differences.txt`.
 
 SP1's and OpenVM's executors exit 3 when the zkVM's loader returns an error, and the ZisK backend
 reads `ziskemu`'s error line (see the classes above). Through ere, a zkVM error from ere's `setup`
@@ -506,12 +501,10 @@ the pinned standards checkout (`out/deps/zkevm-standards`, or `--standards DIR`)
 
 ### Reference agreement
 
-Every test must pass on the reference, except the `accelerators` group (no accelerator
-semantics) and the tests in `reference-known-differences.txt`
-(`<test-stem> <issue-url> <reason>`). When a test disagrees with the reference, the standard
-decides: a wrong test is fixed; a wrong reference is fixed in eth-act/zkevm-standards and the
-pin updated; an ambiguous standard gets an issue there and a line in
-`reference-known-differences.txt`.
+Reference coverage depends on the pinned engine. The results record the stages
+that ran and preserve oracle disagreements. To document an ambiguous ELF
+case, add a standards issue and an entry with the exact reference diagnostic
+in `reference-known-differences.txt`.
 
 ### Memory profiles
 
