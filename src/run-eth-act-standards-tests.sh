@@ -45,12 +45,24 @@ case "$BACKEND_KIND" in
   noere) MODE="${ACT4_MODE:-execute}" ;;
   *) echo "  Error: BACKEND must be ere or noere, not $BACKEND_KIND"; exit 1 ;;
 esac
+if [ "${G2_MSM_SHARDS:-0}" = 1 ]; then
+  if [ "$ZKVM" != sp1 ] || [ "$BACKEND_KIND" != ere ]; then
+    echo "  Error: G2_MSM_SHARDS=1 is a scoped SP1 ere run" >&2
+    exit 1
+  fi
+  MODE="${ACT4_MODE:-execute}"
+  TESTS="${TESTS:-accel-bls12-g2-msm-shard-*}"
+fi
 # Proving on the noere path: the zkVM's prover tools for the runner.
 NOERE_PROVE=""
 if [ "$BACKEND_KIND" = "noere" ] && [ "$MODE" != "execute" ]; then NOERE_PROVE=1; fi
 PLATFORM_DIR="zkvms/${ZKVM}/standards"
 ELF_DIR="out/${ZKVM}/elfs/eth-act-standards"
 RESULTS_DIR="out/${ZKVM}"
+if [ "${G2_MSM_SHARDS:-0}" = 1 ]; then
+  ELF_DIR="$ELF_DIR-g2-msm-shards"
+  RESULTS_DIR="$RESULTS_DIR/g2-msm-shards"
+fi
 STANDARDS_DIR="out/deps/zkevm-standards"
 VECTOR_CACHE="out/deps/accel-vectors"
 IMAGE="${ZKVM}-eth-act-standards:latest"
@@ -251,6 +263,7 @@ echo "Building eth-act standards test guests for $ZKVM..."
 # ACT runs as root in its image (uv and UDB write inside /act4); the outputs
 # are handed back to the calling user.
 docker run --rm --entrypoint bash \
+  -e G2_MSM_SHARDS -e G2_MSM_PAIR_BUDGET \
   -v "$PWD/tests/eth-act-standards:/eth-act-standards-tests:ro" \
   -v "$PWD/$PLATFORM_DIR:/platform:ro" \
   -v "$PWD/$STANDARDS_DIR:/zkevm-standards:ro" \
