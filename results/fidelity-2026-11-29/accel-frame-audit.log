@@ -1,0 +1,146 @@
+requirements: 114 ids, all tagged
+✔ [221/260] Built ZkvmRef.ProtectionSpec (775ms)
+✔ [223/260] Built ZkvmRef.LoaderSpec (865ms)
+✔ [224/260] Built ZkvmRef.LoaderSpec:c.o (191ms)
+✔ [225/260] Built ZkvmRef.Proofs.Run (1.1s)
+✔ [226/260] Built ZkvmRef.Proofs.Run:c.o (241ms)
+✔ [227/260] Built ZkvmRef.Proofs.Compliance (2.9s)
+✔ [228/260] Built ZkvmRef.Proofs.Runtime (3.0s)
+✔ [230/260] Built ZkvmRef.Proofs.Target (3.3s)
+✔ [231/260] Built ZkvmRef.Proofs.Runtime:c.o (206ms)
+✔ [232/260] Built ZkvmRef.Proofs.Target:c.o (302ms)
+✔ [233/260] Built ZkvmRef.Proofs.PhysicalAccess (3.8s)
+✔ [234/260] Built ZkvmRef.Proofs.Memory (4.2s)
+✔ [236/260] Built ZkvmRef.Proofs.PhysicalAccess:c.o (697ms)
+✔ [237/260] Built ZkvmRef.Proofs.MapBounds (1.0s)
+✔ [238/260] Built ZkvmRef.Proofs.MapBounds:c.o (101ms)
+✔ [239/260] Built ZkvmRef.Proofs.IO (2.4s)
+✔ [240/260] Built ZkvmRef.Proofs.IO:c.o (77ms)
+✔ [241/260] Built ZkvmRef.Proofs.Accelerators (757ms)
+✔ [242/260] Built ZkvmRef.Proofs.Accelerators:c.o (56ms)
+✔ [243/260] Built ZkvmRef.Proofs.Loader (7.7s)
+✔ [244/260] Built ZkvmRef.Proofs.Loader:c.o (123ms)
+✔ [245/260] Built ZkvmRef.Proofs.ElfParsing (1.2s)
+✔ [246/260] Built ZkvmRef.Proofs.ElfParsing:c.o (65ms)
+✔ [247/260] Built ZkvmRef.Proofs.Installation (2.6s)
+✔ [248/260] Built ZkvmRef.Proofs.Installation:c.o (40ms)
+✔ [249/260] Built ZkvmRef.Proofs.Boot (3.2s)
+✔ [250/260] Built ZkvmRef.Proofs.Boot:c.o (82ms)
+✔ [251/260] Built ZkvmRef.Proofs.Coalescing (750ms)
+✔ [252/260] Built ZkvmRef.Proofs.Coalescing:c.o (46ms)
+✔ [253/260] Built ZkvmRef.Proofs (484ms)
+✔ [254/260] Built ZkvmRef.Proofs:c.o (32ms)
+✔ [255/260] Built ZkvmRef (471ms)
+✔ [258/260] Built Main.Run (607ms)
+✔ [260/260] Built «zkvm-run»:exe (865ms)
+Build completed successfully (260 jobs).
+ZkvmRef.run_terminal_stable: [propext, Quot.sound, Classical.choice]
+ZkvmRef.run_terminal_unique: [propext, Quot.sound, Classical.choice]
+ZkvmRef.exit_hook_selects_c_int: [propext, Quot.sound, Classical.choice]
+ZkvmRef.guest_loads_iff_validate_ok: [propext, Quot.sound]
+ZkvmRef.never_stuck_excludes_model_error: [propext, Quot.sound, Classical.choice]
+ZkvmRef.intervals_overlap_iff: [propext, Classical.choice, Quot.sound]
+ZkvmRef.range_endpoint_exact: []
+ZkvmRef.range_inside_iff: [propext]
+ZkvmRef.range_overlaps_iff: [propext, Classical.choice, Quot.sound]
+ZkvmRef.overlaps_any_iff: [propext, Quot.sound, Classical.choice]
+ZkvmRef.loadable_memory_iff: [propext, Quot.sound, Classical.choice]
+ZkvmRef.unpaint_removes_interval: [Quot.sound, propext]
+ZkvmRef.type1_accepted_implies_success_statement: [propext, Quot.sound, Classical.choice]
+ZkvmRef.type2_accepted_implies_matching_code: [propext, Quot.sound, Classical.choice]
+ZkvmRef.failure_code_never_success: [propext]
+ZkvmRef.halts_from_unique: [propext, Quot.sound, Classical.choice]
+ZkvmRef.profile_accepts_well_formed: [propext, Quot.sound, Classical.choice]
+ZkvmRef.entry_in_exec_iff: [propext, Quot.sound]
+ZkvmRef.exit_matches_c_int: [propext, Quot.sound, Classical.choice]
+ZkvmRef.private_exit_hook_halts: [propext, Quot.sound, Classical.choice]
+ZkvmRef.step_after_halt_has_no_successor: [propext, Quot.sound, Classical.choice]
+ZkvmRef.unpaint_preserves_attributes_outside: [propext, Quot.sound, Classical.choice]
+ZkvmRef.unpaint_attributes_iff: [propext, Quot.sound, Classical.choice]
+ZkvmRef.load_headers_iff: [propext, Quot.sound, Classical.choice]
+ZkvmRef.checked_segment_ends_in_file: [propext, Quot.sound]
+ZkvmRef.pma_region_permissions: [propext]
+ZkvmRef.host_range_no_wrap: [propext]
+ZkvmRef.host_rejects_wrapping_range: [propext, Quot.sound, Classical.choice]
+ZkvmRef.accumulator_bytes_in_order: [propext]
+ZkvmRef.accelerator_output_length_exact: [propext, Quot.sound, Classical.choice]
+ZkvmRef.empty_accelerator_output_leaves_state: [propext, Quot.sound, Classical.choice]
+ZkvmRef.temporary_pma_has_lowest_priority: [propext]
+ZkvmRef.misaligned_pc_skips_data_access_decode: [propext, Quot.sound, Classical.choice]
+ZkvmRef.jump_to_halfword_traps: [propext, Quot.sound, Classical.choice]
+ZkvmRef.jalr_halfword_traps: [propext, Quot.sound, Classical.choice]
+ZkvmRef.read_register_value: [propext, Quot.sound, Classical.choice]
+ZkvmRef.empty_host_range_checks: [propext, Quot.sound, Classical.choice]
+ZkvmRef.write_output_empty_only_returns: [propext, Quot.sound, Classical.choice]
+ZkvmRef.host_return_updates_pc_only: [propext, Quot.sound, Classical.choice]
+ZkvmRef.host_lookup_follows_first_address: [propext]
+ZkvmRef.reference_stub_dispatch_refines: [propext, Quot.sound, Classical.choice]
+ZkvmRef.misaligned_stub_uses_instruction_step: [propext, Quot.sound, Classical.choice]
+ZkvmRef.insert_interval_membership: [propext, Classical.choice, Quot.sound]
+ZkvmRef.insert_interval_preserves_order: [propext, Quot.sound, Classical.choice]
+ZkvmRef.paint_attributes_iff: [propext, Quot.sound, Classical.choice]
+ZkvmRef.unpaint_keeps_subintervals: [Quot.sound, propext]
+ZkvmRef.unpaint_preserves_ordered_disjoint: [propext, Quot.sound]
+ZkvmRef.loader_byte_write_exact: [propext, Quot.sound, Classical.choice]
+ZkvmRef.loader_disjoint_byte_writes_commute: [propext, Quot.sound, Classical.choice]
+ZkvmRef.loader_byte_loop_refines: [propext, Quot.sound, Classical.choice]
+ZkvmRef.provide_input_exact: [propext, Quot.sound, Classical.choice]
+ZkvmRef.oversized_input_leaves_state: [propext, Quot.sound, Classical.choice]
+ZkvmRef.segment_loading_refines: [propext, Quot.sound, Classical.choice]
+ZkvmRef.concrete_model_init_returns: [propext, Quot.sound, Classical.choice]
+ZkvmRef.gpr_write_returns: [propext, Quot.sound, Classical.choice]
+ZkvmRef.initial_returns: [propext, Quot.sound, Classical.choice]
+ZkvmRef.gpr_write_preserves_reset_controls: [propext, Quot.sound, Classical.choice]
+ZkvmRef.model_init_seeds_reset_controls: [propext, Quot.sound, Classical.choice]
+ZkvmRef.initial_has_reset_controls: [propext, Quot.sound, Classical.choice]
+ZkvmRef.reset_pmp_preserves_other_registers_and_memory: [propext, Quot.sound, Classical.choice]
+ZkvmRef.write_register_state: [propext, Quot.sound, Classical.choice]
+ZkvmRef.read_register_state: [propext, Quot.sound, Classical.choice]
+ZkvmRef.installer_returns_from_initialized_controls: [propext, Quot.sound, Classical.choice]
+ZkvmRef.validated_image_boots: [propext, Quot.sound, Classical.choice]
+ZkvmRef.elf_integer_read_nonnegative: [propext, Quot.sound]
+ZkvmRef.parsed_file_fields_are_unsigned: [propext, Quot.sound]
+ZkvmRef.validated_sizes_fit_segment_memory: [propext, Quot.sound, Classical.choice]
+ZkvmRef.accepted_elf_boots: [propext, Quot.sound, Classical.choice]
+ZkvmRef.elf_read_is_byte_fold: [propext, Quot.sound]
+ZkvmRef.elf_read_depends_only_on_field_bytes: [propext, Quot.sound]
+ZkvmRef.elf_program_header_depends_only_on_field_bytes: [propext, Quot.sound]
+ZkvmRef.validation_depends_only_on_elf_and_program_header_fields: [propext, Quot.sound]
+ZkvmRef.segment_loading_depends_only_on_loaded_file_bytes: [propext, Quot.sound, Classical.choice]
+ZkvmRef.library_slot_depends_only_on_loaded_file_bytes: [propext, Quot.sound]
+ZkvmRef.library_bindings_depend_only_on_loaded_file_bytes: [propext, Quot.sound]
+ZkvmRef.installation_depends_only_on_loaded_file_bytes: [propext, Quot.sound, Classical.choice]
+ZkvmRef.equal_validated_programs_boot_identically: [propext, Quot.sound, Classical.choice]
+ZkvmRef.elf_section_metadata_does_not_change_boot: [propext, Quot.sound, Classical.choice]
+ZkvmRef.sail_run_lift: [propext, Quot.sound]
+ZkvmRef.sail_run_lift_bind: [propext, Quot.sound]
+ZkvmRef.memcpy_empty_only_returns: [propext, Quot.sound, Classical.choice]
+ZkvmRef.memmove_empty_only_returns: [propext, Quot.sound, Classical.choice]
+ZkvmRef.memset_empty_only_returns: [propext, Quot.sound, Classical.choice]
+ZkvmRef.memcmp_empty_sets_zero_return: [propext, Quot.sound, Classical.choice]
+ZkvmRef.halt_with_updates_halt_only: [propext, Quot.sound, Classical.choice]
+ZkvmRef.halt_with_cannot_overwrite: [propext, Quot.sound, Classical.choice]
+ZkvmRef.host_fault_is_terminal: [propext, Quot.sound, Classical.choice]
+ZkvmRef.failed_stub_fetch_uses_instruction_step: [propext, Quot.sound, Classical.choice]
+ZkvmRef.pma_range_subset_iff: [propext, Quot.sound, Classical.choice]
+ZkvmRef.pma_has_no_matching_region_at_gap: [propext, Quot.sound, Classical.choice]
+ZkvmRef.pma_missing_region_faults: [propext, Quot.sound, Classical.choice]
+ZkvmRef.physical_access_gap_faults: [propext, Quot.sound, Classical.choice]
+ZkvmRef.coalescing_preserves_byte_permissions: [propext, Quot.sound, Classical.choice]
+ZkvmRef.guard_overlap_iff: [propext, Quot.sound, Classical.choice]
+ZkvmRef.coalesced_map_preserves_guard: [propext, Quot.sound, Classical.choice]
+ZkvmRef.pma_regions_follow_coalesced_map: [propext]
+ZkvmRef.guard_byte_has_no_pma_match: [propext, Quot.sound, Classical.choice]
+ZkvmRef.validated_sizes_and_guard_map: [propext, Quot.sound, Classical.choice]
+ZkvmRef.unpaint_keeps_intervals_within: [Quot.sound, propext]
+ZkvmRef.paint_keeps_intervals_within: [propext, Quot.sound, Classical.choice]
+ZkvmRef.paint_all_keeps_intervals_within: [propext, Quot.sound, Classical.choice]
+ZkvmRef.covered_ram_fits_bounds: [propext, Quot.sound]
+ZkvmRef.paint_segments_keeps_intervals_within: [propext, Quot.sound, Classical.choice]
+ZkvmRef.bounded_profile_intervals: [propext, Quot.sound, Classical.choice]
+ZkvmRef.accepted_elf_boot_guards_unmapped: [propext, Quot.sound, Classical.choice]
+ZkvmRef.coalesced_pma_regions_preserve_wx: [propext, Quot.sound]
+ZkvmRef.accepted_elf_boot_respects_wx: [propext, Quot.sound, Classical.choice]
+ZkvmRef.accelerator_invalid_encoding_skips_stores: [propext, Quot.sound, Classical.choice]
+ZkvmRef.accelerator_failed_return_updates_abi_only: [propext, Quot.sound, Classical.choice]
+ZkvmRef.accelerator_bridge_has_canonical_status: [propext, Quot.sound]

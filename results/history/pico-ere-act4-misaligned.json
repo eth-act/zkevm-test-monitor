@@ -1,0 +1,167 @@
+{
+  "zkvm": "pico",
+  "suite": "act4-misaligned",
+  "runs": [
+    {
+      "date": "2026-11-29T13:33:41Z",
+      "monitor_commit": "85bc8a42",
+      "act4_commit": "6e8a45123f14cebfb3df151a0e7b849b4389b33b",
+      "act4_version": "4.1.0",
+      "isa": "RV64IM_Zicclsm",
+      "total": 18,
+      "passed": [
+        "aligned-beq",
+        "aligned-bge",
+        "aligned-bgeu",
+        "aligned-blt",
+        "aligned-bltu",
+        "aligned-bne",
+        "aligned-jal",
+        "aligned-jalr-2mod4",
+        "aligned-jalr-3mod4",
+        "misaligned-beq",
+        "misaligned-bge",
+        "misaligned-bgeu",
+        "misaligned-blt",
+        "misaligned-bltu",
+        "misaligned-bne",
+        "misaligned-jal",
+        "misaligned-jalr-2mod4",
+        "misaligned-jalr-3mod4"
+      ],
+      "failed": [],
+      "prove_failed": [],
+      "verify_failed": [],
+      "prove_not_tested": [
+        "misaligned-beq",
+        "misaligned-bge",
+        "misaligned-bgeu",
+        "misaligned-blt",
+        "misaligned-bltu",
+        "misaligned-bne",
+        "misaligned-jal",
+        "misaligned-jalr-2mod4",
+        "misaligned-jalr-3mod4"
+      ],
+      "case_results": {
+        "aligned-beq": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "aligned-bge": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "aligned-bgeu": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "aligned-blt": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "aligned-bltu": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "aligned-bne": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "aligned-jal": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "aligned-jalr-2mod4": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "aligned-jalr-3mod4": {
+          "execution": "passed",
+          "prove": "passed",
+          "verify": "passed",
+          "verdict": "pass"
+        },
+        "misaligned-beq": {
+          "execution": "failed",
+          "prove": "refused",
+          "verify": "not_run",
+          "verdict": "pass"
+        },
+        "misaligned-bge": {
+          "execution": "failed",
+          "prove": "refused",
+          "verify": "not_run",
+          "verdict": "pass"
+        },
+        "misaligned-bgeu": {
+          "execution": "failed",
+          "prove": "refused",
+          "verify": "not_run",
+          "verdict": "pass"
+        },
+        "misaligned-blt": {
+          "execution": "failed",
+          "prove": "refused",
+          "verify": "not_run",
+          "verdict": "pass"
+        },
+        "misaligned-bltu": {
+          "execution": "failed",
+          "prove": "refused",
+          "verify": "not_run",
+          "verdict": "pass"
+        },
+        "misaligned-bne": {
+          "execution": "failed",
+          "prove": "refused",
+          "verify": "not_run",
+          "verdict": "pass"
+        },
+        "misaligned-jal": {
+          "execution": "failed",
+          "prove": "refused",
+          "verify": "not_run",
+          "verdict": "pass"
+        },
+        "misaligned-jalr-2mod4": {
+          "execution": "failed",
+          "prove": "refused",
+          "verify": "not_run",
+          "verdict": "pass"
+        },
+        "misaligned-jalr-3mod4": {
+          "execution": "failed",
+          "prove": "refused",
+          "verify": "not_run",
+          "verdict": "pass"
+        }
+      },
+      "has_proving": true,
+      "ere_rev": "4d21321",
+      "ere_version": "0.20.2",
+      "ere_image": "ghcr.io/eth-act/ere/ere-server-pico@sha256:f7126eb660e3205689dcc50104317863d1cf753fdfaef0d397eec387741a108b",
+      "sdk_version": "v3.1.5",
+      "resource": "gpu",
+      "prove_timeout_secs": 10800,
+      "execute_timeout_secs": 600,
+      "mode": "full"
+    }
+  ]
+}
