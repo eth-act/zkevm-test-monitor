@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
+use anyhow::Context;
 use rayon::prelude::*;
+use serde::Deserialize;
 
 use crate::zkvm_backends::{Execution, Mode, PassHalt, RunResult, Termination, Zkvm};
 use crate::io_and_expected_failures::{self, IoVectors, Outcome};
@@ -49,20 +51,54 @@ pub fn run_tests(
     run_elfs(elfs, jobs, |elf_path| run_one(zkvm, suite, elf_path, mode))
 }
 
-/// Find the ELF files in `elf_dir` (searched recursively) in alphabetical
-/// order, and keep the ones that `select` picks (all of them when it is empty).
+/// A verdict that the guest build decided, without a run.
+/// tests/eth-act-standards/tools/static_checks.py writes a list of them
+/// to a `static-results.json` file in the ELF tree; the
+/// runner ignores their other fields (`requirements`).
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct StaticVerdict {
+    pub name: String,
+    pub group: String,
+    pub passed: bool,
+    pub detail: Option<String>,
+}
+
+/// The name of a file of static verdicts in the ELF tree.
+pub const STATIC_RESULTS: &str = "static-results.json";
+
+/// The tests in an ELF tree: ELFs to run and static verdicts.
+#[derive(Debug, Default)]
+pub struct Tests {
+    pub elfs: Vec<PathBuf>,
+    pub statics: Vec<StaticVerdict>,
+}
+
+/// Find the ELF files and the static verdicts (`static-results.json` files)
+/// in `elf_dir` (searched recursively), the ELFs in alphabetical order, and
+/// keep the tests that `select` picks (all of them when it is empty).
 ///
-/// `select` holds words separated by spaces or commas. A test's name is its
-/// ELF's file stem and its group is the ELF's parent directory. A word that is
-/// exactly a test's or a group's name picks only that test or group. Any other
-/// word is a pattern on the test names: a glob with `*` and `?`, else a
-/// substring. A word that picks no test is an error.
-pub fn find_elfs(elf_dir: &Path, select: &[String]) -> anyhow::Result<Vec<PathBuf>> {
-    let mut elfs = discover_elfs(elf_dir);
+/// `select` holds words separated by spaces or commas. An ELF's test name is
+/// its file stem and its group is the ELF's parent directory; a static verdict
+/// names its test and group. A word that is exactly a test's or a group's name
+/// picks only that test or group. Any other word is a pattern on the test
+/// names: a glob with `*` and `?`, else a substring. A word that picks no test
+/// is an error.
+pub fn find_tests(elf_dir: &Path, select: &[String]) -> anyhow::Result<Tests> {
+    let mut elfs = Vec::new();
+    let mut static_files = Vec::new();
+    collect_tests(elf_dir, &mut elfs, &mut static_files);
     elfs.sort();
+    static_files.sort();
+    let mut statics = Vec::new();
+    for file in static_files {
+        let text = std::fs::read_to_string(&file).with_context(|| format!("failed to read {}", file.display()))?;
+        let verdicts: Vec<StaticVerdict> =
+            serde_json::from_str(&text).with_context(|| format!("failed to parse {}", file.display()))?;
+        statics.extend(verdicts);
+    }
     let words: Vec<&str> = select.iter().flat_map(|s| s.split([' ', ','])).filter(|w| !w.is_empty()).collect();
     if words.is_empty() {
-        return Ok(elfs);
+        return Ok(Tests { elfs, statics });
     }
 
     let file_name = |path: Option<&Path>| path.and_then(Path::file_name).map(|n| n.to_string_lossy().into_owned());
@@ -72,8 +108,9 @@ pub fn find_elfs(elf_dir: &Path, select: &[String]) -> anyhow::Result<Vec<PathBu
             let name = elf.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
             (name, file_name(elf.parent()).unwrap_or_default())
         })
+        .chain(statics.iter().map(|v| (v.name.clone(), v.group.clone())))
         .collect();
-    let mut picked = vec![false; elfs.len()];
+    let mut picked = vec![false; tests.len()];
     for word in words {
         let exact = tests.iter().any(|(name, group)| name == word || group == word);
         let mut found = false;
@@ -88,7 +125,11 @@ pub fn find_elfs(elf_dir: &Path, select: &[String]) -> anyhow::Result<Vec<PathBu
             anyhow::bail!("no test in {} matches '{word}'", elf_dir.display());
         }
     }
-    Ok(elfs.into_iter().zip(picked).filter_map(|(elf, picked)| picked.then_some(elf)).collect())
+    let (picked_elfs, picked_statics) = picked.split_at(elfs.len());
+    Ok(Tests {
+        elfs: elfs.into_iter().zip(picked_elfs).filter_map(|(elf, &picked)| picked.then_some(elf)).collect(),
+        statics: statics.into_iter().zip(picked_statics).filter_map(|(v, &picked)| picked.then_some(v)).collect(),
+    })
 }
 
 /// Whether `pattern` matches `name`: as a glob when it has `*` (any characters)
@@ -181,7 +222,19 @@ pub fn run_one(zkvm: &dyn Zkvm, suite: Suite, elf_path: &Path, mode: Mode) -> Ru
             }
         };
     }
-    apply_outcome(result, vectors.outcome)
+    // An ELF that the zkVM rejects must not reach its prover either
+    // ("Validation before proving"): prove a rejected `reject` test, and
+    // `apply_expected` fails it if the prover makes a proof.
+    if mode != Mode::Execute && vectors.outcome == Outcome::Reject && result.termination == Termination::Rejected {
+        result = match zkvm.prove(elf_path, vectors.input.as_deref(), None, mode == Mode::Full) {
+            Ok(proof) => RunResult { duration: start.elapsed(), ..result.with_refused_proof(proof) },
+            Err(e) => {
+                eprintln!("error running {}: {e}", elf_path.display());
+                RunResult::host_error(start, None, format!("runner error: {e:#}"))
+            }
+        };
+    }
+    apply_expected(result, vectors.outcome)
 }
 
 /// Run one ELF through a backend that runs its own stages (the ere backend,
@@ -204,7 +257,7 @@ pub fn run_one_with(
         return RunResult::host_error(start, None, format!("the {name} backend cannot feed .input or check .expected"));
     }
     let result = run(elf_path, &vectors);
-    apply_outcome(result, vectors.outcome)
+    apply_expected(result, vectors.outcome)
 }
 
 /// Judge an execution against the test's expected output. This is the one
@@ -222,7 +275,7 @@ pub fn run_one_with(
 pub fn judge(execution: Execution, expected: Option<&[u8]>, pass_output: bool, start: Instant) -> RunResult {
     let detail = match execution.termination {
         Termination::Success => output_mismatch(&execution, expected, pass_output),
-        Termination::Failure { .. } | Termination::HostError => execution.detail,
+        Termination::Failure { .. } | Termination::Rejected | Termination::HostError => execution.detail,
     };
     RunResult::executed(start, execution.exit_code, execution.termination, detail)
 }
@@ -240,6 +293,31 @@ fn output_mismatch(execution: &Execution, expected: Option<&[u8]>, pass_output: 
         Some(output) => output.mismatch(expected),
         None => Some("the zkVM reports no public output".to_owned()),
     }
+}
+
+/// Judge a result against the test's expected outcome: `reject` and
+/// `pass-or-fail` here, `pass`, `fail` and `fail <code>` in `apply_outcome`.
+///
+/// - `reject` passes only when the zkVM rejected the ELF and, in the prove
+///   modes, its prover made no proof (`run_one`). A guest that ran fails it,
+///   whatever its termination, and so does a host error.
+/// - `pass-or-fail` passes on an abnormal termination. Any other result is
+///   judged as for `pass`.
+pub fn apply_expected(result: RunResult, outcome: Outcome) -> RunResult {
+    let detail = match (outcome, result.termination) {
+        (Outcome::Reject, Termination::Rejected) if result.prove_status.as_deref() == Some("success") || result.proof_written => {
+            Some("the zkVM rejected the ELF, but its prover made a proof".to_owned())
+        }
+        (Outcome::Reject, Termination::Rejected) => None,
+        (Outcome::Reject, Termination::HostError) => return RunResult { passed: false, ..result },
+        (Outcome::Reject, Termination::Success | Termination::Failure { .. }) => {
+            let how = if result.termination == Termination::Success { "finished normally" } else { "terminated abnormally" };
+            Some(format!("not rejected: the zkVM loaded the ELF, and the guest {how}"))
+        }
+        (Outcome::PassOrFail, Termination::Failure { .. }) => None,
+        _ => return apply_outcome(result, outcome),
+    };
+    RunResult { passed: detail.is_none(), detail, ..result }
 }
 
 /// Judge a result against the expected outcome `fail` or `fail <code>`.
@@ -264,7 +342,7 @@ pub fn apply_outcome(result: RunResult, outcome: Outcome) -> RunResult {
         Termination::Failure { .. } if result.verify_status.as_deref() == Some("success") => {
             Some("a proof of the failed execution verifies".to_owned())
         }
-        Termination::HostError => return RunResult { passed: false, ..result },
+        Termination::HostError | Termination::Rejected => return RunResult { passed: false, ..result },
         Termination::Success => {
             let what = if expected.is_some() { "did not terminate abnormally" } else { "did not panic" };
             Some(match &result.detail {
@@ -350,14 +428,9 @@ fn report_progress(idx: usize, total: usize, elf_path: &Path, result: &RunResult
     );
 }
 
-/// Recursively discover all `*.elf` files under `dir`.
-fn discover_elfs(dir: &Path) -> Vec<PathBuf> {
-    let mut results = Vec::new();
-    collect_elfs(dir, &mut results);
-    results
-}
-
-fn collect_elfs(dir: &Path, out: &mut Vec<PathBuf>) {
+/// Recursively collect the `*.elf` files and the `static-results.json` files
+/// under `dir`.
+fn collect_tests(dir: &Path, elfs: &mut Vec<PathBuf>, static_files: &mut Vec<PathBuf>) {
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(_) => return,
@@ -366,9 +439,22 @@ fn collect_elfs(dir: &Path, out: &mut Vec<PathBuf>) {
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
-            collect_elfs(&path, out);
+            collect_tests(&path, elfs, static_files);
         } else if path.extension().is_some_and(|ext| ext == "elf") {
-            out.push(path);
+            elfs.push(path);
+        } else if path.file_name().is_some_and(|name| name == STATIC_RESULTS) {
+            static_files.push(path);
+        }
+    }
+}
+
+/// Print the static verdicts to stderr, like the progress of a run.
+pub fn report_statics(statics: &[StaticVerdict]) {
+    for verdict in statics {
+        let status = if verdict.passed { "PASS" } else { "FAIL" };
+        match &verdict.detail {
+            Some(detail) => eprintln!("  [static] {status} {} ({detail})", verdict.name),
+            None => eprintln!("  [static] {status} {}", verdict.name),
         }
     }
 }
@@ -519,6 +605,124 @@ mod tests {
         let r = apply_outcome(result(failure(None), Some("emulator error")), FAIL_7);
         assert!(!r.passed);
         assert!(r.detail.as_deref().unwrap().starts_with("error code not reported: expected 7"));
+    }
+
+    #[test]
+    fn expected_reject_needs_a_rejection() {
+        let r = apply_expected(result(Termination::Rejected, Some("the zkVM rejected the ELF: bad magic")), Outcome::Reject);
+        assert!(r.passed);
+        assert_eq!(r.detail, None);
+
+        let r = apply_expected(result(Termination::Success, None), Outcome::Reject);
+        assert!(!r.passed);
+        assert_eq!(r.detail.as_deref(), Some("not rejected: the zkVM loaded the ELF, and the guest finished normally"));
+        let r = apply_expected(result(failure(Some(1)), Some("guest terminated abnormally")), Outcome::Reject);
+        assert!(!r.passed);
+        assert_eq!(r.detail.as_deref(), Some("not rejected: the zkVM loaded the ELF, and the guest terminated abnormally"));
+
+        let r = apply_expected(result(Termination::HostError, Some("runner error: x")), Outcome::Reject);
+        assert!(!r.passed);
+        assert_eq!(r.detail.as_deref(), Some("runner error: x"));
+    }
+
+    #[test]
+    fn expected_reject_needs_a_prover_that_refuses() {
+        let rejected = |prove_status: &str, proof_written| RunResult {
+            prove_status: Some(prove_status.to_owned()),
+            proof_written,
+            ..result(Termination::Rejected, Some("the zkVM rejected the ELF: x"))
+        };
+        assert!(apply_expected(rejected("refused", false), Outcome::Reject).passed);
+        for (status, written) in [("success", true), ("success", false), ("refused", true)] {
+            let r = apply_expected(rejected(status, written), Outcome::Reject);
+            assert!(!r.passed, "{status} {written}");
+            assert_eq!(r.detail.as_deref(), Some("the zkVM rejected the ELF, but its prover made a proof"));
+        }
+    }
+
+    /// A zkVM whose loader rejects every ELF, and whose prover proves
+    /// (`Some(true)`), refuses (`Some(false)`) or fails to run (`None`).
+    struct Rejecting {
+        prover: Option<bool>,
+        proofs: AtomicUsize,
+    }
+
+    impl Zkvm for Rejecting {
+        fn name(&self) -> &'static str {
+            "rejecting"
+        }
+
+        fn supports_io(&self) -> bool {
+            true
+        }
+
+        fn can_prove(&self) -> bool {
+            true
+        }
+
+        fn execute(&self, _elf_path: &Path, _input: Option<&[u8]>) -> Execution {
+            Execution { detail: Some("the zkVM rejected the ELF: x".to_owned()), ..execution(Termination::Rejected, None, PassHalt::Unknown) }
+        }
+
+        fn prove(&self, _elf_path: &Path, _input: Option<&[u8]>, _output: Option<&[u8]>, _verify: bool) -> anyhow::Result<Proof> {
+            self.proofs.fetch_add(1, Ordering::Relaxed);
+            match self.prover {
+                Some(proved) => Ok(Proof { duration: Duration::ZERO, written: proved, proved, verified: None }),
+                None => anyhow::bail!("no prover"),
+            }
+        }
+    }
+
+    #[test]
+    fn a_reject_test_proves_in_the_prove_modes() {
+        let dir = tempfile::tempdir().unwrap();
+        let elf = dir.path().join("t.elf");
+        std::fs::write(dir.path().join("t.outcome"), "reject\n").unwrap();
+        let run = |prover, mode| {
+            let zkvm = Rejecting { prover, proofs: AtomicUsize::new(0) };
+            let r = run_one(&zkvm, Suite::Standards, &elf, mode);
+            (r, zkvm.proofs.load(Ordering::Relaxed))
+        };
+
+        let (r, proofs) = run(Some(true), Mode::Execute);
+        assert!(r.passed);
+        assert_eq!((proofs, r.prove_status), (0, None));
+
+        let (r, proofs) = run(Some(false), Mode::Full);
+        assert!(r.passed);
+        assert_eq!((proofs, r.prove_status.as_deref()), (1, Some("refused")));
+
+        let (r, _) = run(Some(true), Mode::Prove);
+        assert!(!r.passed);
+        assert_eq!(r.prove_status.as_deref(), Some("success"));
+
+        let (r, _) = run(None, Mode::Prove);
+        assert!(!r.passed);
+        assert_eq!(r.termination, Termination::HostError);
+    }
+
+    #[test]
+    fn a_rejection_fails_the_other_outcomes() {
+        for outcome in [Outcome::Pass, FAIL, FAIL_7, Outcome::PassOrFail] {
+            let r = apply_expected(result(Termination::Rejected, Some("the zkVM rejected the ELF: x")), outcome);
+            assert!(!r.passed, "{outcome:?}");
+            assert_eq!(r.detail.as_deref(), Some("the zkVM rejected the ELF: x"), "{outcome:?}");
+        }
+    }
+
+    #[test]
+    fn pass_or_fail_accepts_a_pass_or_an_abnormal_termination() {
+        assert!(apply_expected(result(Termination::Success, None), Outcome::PassOrFail).passed);
+        for code in [None, Some(1)] {
+            let r = apply_expected(result(failure(code), Some("guest terminated abnormally")), Outcome::PassOrFail);
+            assert!(r.passed, "{code:?}");
+            assert_eq!(r.detail, None);
+        }
+
+        let r = apply_expected(result(Termination::Success, Some("output mismatch")), Outcome::PassOrFail);
+        assert!(!r.passed);
+        assert_eq!(r.detail.as_deref(), Some("output mismatch"));
+        assert!(!apply_expected(result(Termination::HostError, Some("runner error: x")), Outcome::PassOrFail).passed);
     }
 
     #[test]
@@ -775,7 +979,8 @@ mod tests {
         assert!(run_one(&fake, Suite::Isa, &elf, Mode::Execute).passed);
     }
 
-    /// Find the tests that `select` picks among a standards-like ELF tree.
+    /// Find the tests that `select` picks among a standards-like ELF tree: the
+    /// ELFs, then the static verdicts.
     fn selected(select: &[&str]) -> anyhow::Result<Vec<String>> {
         let dir = tempfile::tempdir().unwrap();
         for test in [
@@ -793,8 +998,9 @@ mod tests {
             std::fs::write(elf.with_extension("input"), b"").unwrap();
         }
         let select: Vec<String> = select.iter().map(|s| s.to_string()).collect();
-        let elfs = find_elfs(dir.path(), &select)?;
-        Ok(elfs.iter().map(|elf| elf.file_stem().unwrap().to_string_lossy().into_owned()).collect())
+        let tests = find_tests(dir.path(), &select)?;
+        assert!(tests.statics.is_empty());
+        Ok(tests.elfs.iter().map(|elf| elf.file_stem().unwrap().to_string_lossy().into_owned()).collect())
     }
 
     #[test]
@@ -879,6 +1085,52 @@ mod tests {
         let r = controlled(&[("fault", true, fault, None, Some("a b"))]);
         assert_eq!(r[0].termination, Termination::HostError);
         assert!(r[0].detail.as_deref().unwrap().starts_with("runner error: invalid control 'a b'"));
+    }
+
+    /// Find the tests that `select` picks in a tree with guest ELFs and
+    /// static verdicts: (ELF names, static verdict names).
+    fn selected_with_statics(select: &[&str]) -> anyhow::Result<(Vec<String>, Vec<String>)> {
+        let dir = tempfile::tempdir().unwrap();
+        for test in ["io/io-echo", "elf/elf-image"] {
+            let elf = dir.path().join(format!("{test}.elf"));
+            std::fs::create_dir_all(elf.parent().unwrap()).unwrap();
+            std::fs::write(&elf, b"").unwrap();
+        }
+        std::fs::create_dir_all(dir.path().join("elf")).unwrap();
+        let verdicts = r#"[
+            {"name": "static-validate", "group": "elf", "passed": true, "detail": null, "requirements": ["ELF2"]},
+            {"name": "static-exec-decodes", "group": "elf", "passed": false, "detail": "elf-image: UNDECODABLE"}
+        ]"#;
+        std::fs::write(dir.path().join("elf").join(STATIC_RESULTS), verdicts).unwrap();
+        let select: Vec<String> = select.iter().map(|s| s.to_string()).collect();
+        let tests = find_tests(dir.path(), &select)?;
+        let elfs = tests.elfs.iter().map(|elf| elf.file_stem().unwrap().to_string_lossy().into_owned()).collect();
+        Ok((elfs, tests.statics.into_iter().map(|v| v.name).collect()))
+    }
+
+    #[test]
+    fn finds_and_selects_static_verdicts() {
+        let (elfs, statics) = selected_with_statics(&[]).unwrap();
+        assert_eq!(elfs, ["elf-image", "io-echo"]);
+        assert_eq!(statics, ["static-validate", "static-exec-decodes"]);
+        // A group selects its ELFs and its static verdicts.
+        let (elfs, statics) = selected_with_statics(&["elf"]).unwrap();
+        assert_eq!(elfs, ["elf-image"]);
+        assert_eq!(statics, ["static-validate", "static-exec-decodes"]);
+        // Names and patterns apply to both.
+        assert_eq!(selected_with_statics(&["static-validate"]).unwrap(), (vec![], vec!["static-validate".into()]));
+        let (elfs, statics) = selected_with_statics(&["*image", "static-exec-*"]).unwrap();
+        assert_eq!(elfs, ["elf-image"]);
+        assert_eq!(statics, ["static-exec-decodes"]);
+        assert!(selected_with_statics(&["nosuch"]).is_err());
+    }
+
+    #[test]
+    fn a_malformed_static_results_file_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(STATIC_RESULTS), r#"[{"name": "static-validate"}]"#).unwrap();
+        let e = find_tests(dir.path(), &[]).unwrap_err();
+        assert!(format!("{e:#}").contains("failed to parse"), "{e:#}");
     }
 
     #[test]

@@ -11,6 +11,8 @@ use runner::runner::{self as suite, Suite};
 ///
 /// Every ELF may have `<stem>.input`, `<stem>.expected`, `<stem>.outcome` and
 /// `<stem>.control` files next to it (see the `io_and_expected_failures` module).
+/// A `static-results.json` file in the ELF tree adds tests that the guest build
+/// decided (see `runner::StaticVerdict`).
 ///
 /// Exit status: 0 when every test passed, 1 when a test failed, 2 on a usage
 /// error or when the ELF directory holds no ELFs, 3 when a test could not run
@@ -34,7 +36,8 @@ struct Cli {
     #[arg(long)]
     io_executor: Option<PathBuf>,
 
-    /// Directory containing ELF test files (searched recursively).
+    /// Directory containing ELF test files and static verdicts (searched
+    /// recursively).
     #[arg(long)]
     elf_dir: PathBuf,
 
@@ -117,13 +120,14 @@ fn main() {
         eprintln!("error: {e}");
         process::exit(2);
     }
-    let elfs = suite::find_elfs(&cli.elf_dir, &cli.select).unwrap_or_else(|e| {
-        eprintln!("error: {e}");
+    let suite::Tests { elfs, statics } = suite::find_tests(&cli.elf_dir, &cli.select).unwrap_or_else(|e| {
+        eprintln!("error: {e:#}");
         process::exit(2);
     });
     if !cli.select.is_empty() {
-        eprintln!("Selected {} tests", elfs.len());
+        eprintln!("Selected {} tests", elfs.len() + statics.len());
     }
+    suite::report_statics(&statics);
 
     // The ere path (`--zkvm ere-<zkvm>`, `--features ere`) runs the ELFs on the official
     // ere images. ere runs its own execute, prove and verify stages, so it is not a
@@ -131,7 +135,7 @@ fn main() {
     #[cfg(feature = "ere")]
     if let Some(name) = cli.zkvm.strip_prefix("ere-") {
         let standards = suite_kind == Suite::Standards;
-        let (ere, provenance) = runner::ere_backend::EreBackend::new(name, cli.gpu, standards).unwrap_or_else(|e| {
+        let (ere, provenance) = runner::ere_backend::EreBackend::new(name, cli.gpu, standards, &cli.elf_dir).unwrap_or_else(|e| {
             eprintln!("error: {e:#}");
             process::exit(2);
         });
@@ -142,7 +146,7 @@ fn main() {
         });
         suite::apply_controls(&mut runs);
         let label = cli.label.as_deref().unwrap_or(&cli.suite);
-        report(&cli, &runs, || ere.finish(&cli.output_dir, label, &provenance));
+        report(&cli, &runs, &statics, || ere.finish(&cli.output_dir, label, &provenance));
         return;
     }
 
@@ -173,18 +177,28 @@ fn main() {
 
     let mut runs = suite::run_tests(&*zkvm, suite_kind, &elfs, jobs, mode);
     suite::apply_controls(&mut runs);
-    report(&cli, &runs, || Ok(()));
+    report(&cli, &runs, &statics, || Ok(()));
 }
 
-/// Write the results and summary, run `finish` (the ere run records), print
-/// the summary and exit with the runner's status.
-fn report(cli: &Cli, runs: &[(PathBuf, RunResult)], finish: impl FnOnce() -> anyhow::Result<()>) {
-    if runs.is_empty() {
+/// Write the results (the runs and the static verdicts) and summary, run
+/// `finish` (the ere run records), print the summary and exit with the
+/// runner's status.
+fn report(
+    cli: &Cli,
+    runs: &[(PathBuf, RunResult)],
+    statics: &[suite::StaticVerdict],
+    finish: impl FnOnce() -> anyhow::Result<()>,
+) {
+    if runs.is_empty() && statics.is_empty() {
         eprintln!("error: no ELFs found in {}", cli.elf_dir.display());
         process::exit(2);
     }
     let host_errors = runs.iter().filter(|(_, result)| result.termination == Termination::HostError).count();
-    let entries: Vec<TestEntry> = runs.iter().map(|(path, result)| TestEntry::from_run(path, result)).collect();
+    let entries: Vec<TestEntry> = runs
+        .iter()
+        .map(|(path, result)| TestEntry::from_run(path, result))
+        .chain(statics.iter().map(TestEntry::from_static))
+        .collect();
 
     if let Err(e) = std::fs::create_dir_all(&cli.output_dir) {
         eprintln!("error: failed to create output dir: {e}");

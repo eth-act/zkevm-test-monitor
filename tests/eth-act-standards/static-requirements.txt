@@ -1,0 +1,9 @@
+# The requirement IDs that each static check of tools/static_checks.py tests:
+# <check-name> <ID>... (the IDs of the "Normative requirements" tables in
+# eth-act/zkevm-standards). static_checks.py records the IDs of the standards in
+# covered-standards.txt with each verdict; tools/check_requirements.py counts
+# them as coverage.
+# The checks that the reference's zkvm_validate runs.
+static-validate ELF2 ELF13 ELF14 ELF15 ELF17 ELF22 ELF25 ELF26
+static-exec-decodes ELF19
+static-exec-layout ELF24
