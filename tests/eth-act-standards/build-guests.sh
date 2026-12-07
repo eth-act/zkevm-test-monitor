@@ -35,9 +35,10 @@ ZKVM="${1:?usage: build-guests.sh <zkvm> <out-dir>}"
 OUT="${2:?usage: build-guests.sh <zkvm> <out-dir>}"
 PLATFORM_DIR="/platform"
 STANDARDS="/zkevm-standards/standards"
-GROUPS_LIST="io accelerators memory termination elf layout"
+GROUPS_LIST="io accelerators memory termination elf layout guard"
 
-# A platform without a memory profile (Pico) has no elf and layout groups.
+# A platform without a memory profile (Pico) has no elf and layout groups, and
+# no stack bottom for the guard group.
 ELF_EXEC_PERM=""
 if [ "${G2_MSM_SHARDS:-0}" = 1 ]; then
   GROUPS_LIST=accelerators
@@ -49,7 +50,7 @@ elif [ -f "$PLATFORM_DIR/profile.json" ]; then
   esac
 else
   echo "note: $PLATFORM_DIR has no profile.json, so the elf and layout groups are not built"
-  GROUPS_LIST="io accelerators memory termination"
+  GROUPS_LIST="io accelerators memory termination guard"
 fi
 
 if [ ! -f "$STANDARDS/io-interface/zkvm_io.h" ]; then
@@ -189,6 +190,14 @@ else
   if [ "$ELF_EXEC_PERM" = x ]; then
     rm "$TESTS/rv64i/elf/elf-text-data.c"
   fi
+  # Without a named stack bottom, the guard guests report no testable guard.
+  case " $LAYOUT_DEFINES " in
+    *" -DLAYOUT_STACK_BOTTOM="*) ;;
+    *)
+      echo "note: the platform declares no stack bottom, so the guard-stack-* tests fail"
+      rm -f "$TESTS/rv64i/guard"/guard-stack-*.outcome "$TESTS/rv64i/guard"/guard-stack-*.prove-failure
+      ;;
+  esac
   # The vendored optimized-routines tests sweep lengths up to LEN = 250000, which
   # is billions of guest instructions per test. Build them with a smaller LEN.
   AOR_LEN=1024
@@ -270,9 +279,10 @@ for group in $GROUPS_LIST; do
     name=$(basename "$elf" .elf)
     # cat, not cp: ACT's build cache may leave the ELFs as symlinks.
     cat "$elf" > "$OUT/$group/$name.elf"
-    for vector in input expected outcome prove-failure; do
-      if [ -f "$HERE/$group/$name.$vector" ]; then
-        cp "$HERE/$group/$name.$vector" "$OUT/$group/$name.$vector"
+    # From the test tree: the build drops some sidecars there (guard-stack-*).
+    for vector in input expected outcome prove-failure control; do
+      if [ -f "$TESTS/rv64i/$group/$name.$vector" ]; then
+        cp "$TESTS/rv64i/$group/$name.$vector" "$OUT/$group/$name.$vector"
       fi
     done
     count=$((count + 1))
