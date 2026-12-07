@@ -1,0 +1,15 @@
+[package]
+name = "type2-sp1-guest"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "type2-sp1-guest"
+path = "../../guest/src/main.rs"
+
+[dependencies]
+sp1-zkvm = { git = "https://github.com/succinctlabs/sp1", rev = "b8387fa61e1361d90ee7de49f551863418ca0f08" }
+
+[profile.release]
+panic = "abort"
