@@ -4,6 +4,6 @@
 # covered-standards.txt with each verdict; tools/check_requirements.py counts
 # them as coverage.
 # The checks that the reference's zkvm_validate runs.
-static-validate ELF2 ELF13 ELF14 ELF15 ELF17 ELF22 ELF25 ELF26
+static-validate ELF2 ELF13 ELF14 ELF15 ELF17 ELF22 ELF25 ELF26 GUA3 GUA4 GUA8
 static-exec-decodes ELF19
 static-exec-layout ELF24
