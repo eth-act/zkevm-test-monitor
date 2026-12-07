@@ -10,7 +10,7 @@ shift || true
 # given zkVMs, or for every zkVM with a zkvms/<zkvm>/standards/ platform (with
 # BACKEND=noere, every one but Pico, which runs only through ere).
 run_eth_act_standards_tests() {
-    local zkvms="$*" failed="" zkvm
+    local zkvms="$*" failed="" zkvm status highest=0
     if [ -z "$zkvms" ]; then
         for dir in zkvms/*/standards/; do
             zkvm=$(basename "$(dirname "$dir")")
@@ -26,12 +26,24 @@ run_eth_act_standards_tests() {
         done
     fi
     for zkvm in $zkvms; do
-        ./src/run-eth-act-standards-tests.sh "$zkvm" || failed="$failed $zkvm"
+        status=0
+        ./src/run-eth-act-standards-tests.sh "$zkvm" || status=$?
+        (( status <= 3 )) || status=3
+        (( status <= highest )) || highest=$status
+        if (( status > 1 )); then failed="$failed $zkvm"; fi
     done
     if [ -n "$failed" ]; then
-        echo "Error: the eth-act standards tests could not run for:$failed"
-        return 1
+        echo "Error: the eth-act standards tests could not run for:$failed" >&2
     fi
+    return "$highest"
+}
+
+run_test_suites() {
+    local isa=0 standards=0
+    ./src/run-isa-tests.sh "$@" || isa=$?
+    run_eth_act_standards_tests "$@" || standards=$?
+    if (( isa > standards )); then return "$isa"; fi
+    return "$standards"
 }
 
 case "$CMD" in
@@ -52,15 +64,13 @@ case "$CMD" in
 
     tests)
         echo "Running ISA tests and eth-act standards tests: ${@:-all}"
-        ./src/run-isa-tests.sh "$@"
-        run_eth_act_standards_tests "$@"
+        run_test_suites "$@"
         ;;
 
     all)
         echo "Building and testing: ${@:-all}"
         ./src/build.sh "$@"
-        ./src/run-isa-tests.sh "$@"
-        run_eth_act_standards_tests "$@"
+        run_test_suites "$@"
         ;;
 
     elfs)
@@ -117,7 +127,7 @@ Commands:
   isa-tests [zkvm ...]      Run the ISA tests (ACT4 RISC-V compliance; OpenVM/SP1/ZisK:
                             Standard ISA through ere; Pico: through ere only;
                             BACKEND=noere builds and runs the Full and Standard ISA
-                            suites locally), and the misaligned suite (execute only)
+                            suites locally), and the misaligned suite (execute only on noere)
   eth-act-standards-tests [zkvm ...]
                             Run the eth-act standards tests (I/O, accelerators,
                             memory operations, termination, ELF loading, memory

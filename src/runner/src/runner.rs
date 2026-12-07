@@ -61,6 +61,8 @@ pub struct StaticVerdict {
     pub name: String,
     pub group: String,
     pub passed: bool,
+    #[serde(default)]
+    pub not_tested: bool,
     pub detail: Option<String>,
 }
 
@@ -305,6 +307,7 @@ fn output_mismatch(execution: &Execution, expected: Option<&[u8]>, pass_output: 
 /// - `pass-or-fail` passes on an abnormal termination. Any other result is
 ///   judged as for `pass`.
 pub fn apply_expected(result: RunResult, outcome: Outcome) -> RunResult {
+    if result.has_host_error() { return RunResult { passed: false, ..result }; }
     let detail = match (outcome, result.termination) {
         (Outcome::Reject, Termination::Rejected) if result.prove_status.as_deref() == Some("success") || result.proof_written => {
             Some("the zkVM rejected the ELF, but its prover made a proof".to_owned())
@@ -371,9 +374,9 @@ pub fn apply_outcome(result: RunResult, outcome: Outcome) -> RunResult {
 /// passes. A control that did not run (not selected) also fails the test. A
 /// test with a host error keeps it.
 pub fn apply_controls(runs: &mut [(PathBuf, RunResult)]) {
-    let passed: HashMap<PathBuf, bool> = runs.iter().map(|(elf, result)| (elf.clone(), result.passed)).collect();
+    let passed: HashMap<PathBuf, bool> = runs.iter().map(|(elf, result)| (elf.clone(), result.scored_pass())).collect();
     for (elf_path, result) in runs.iter_mut() {
-        if result.termination == Termination::HostError {
+        if result.has_host_error() {
             continue;
         }
         let control = match io_and_expected_failures::load_control(elf_path) {
@@ -449,21 +452,16 @@ fn collect_tests(dir: &Path, elfs: &mut Vec<PathBuf>, static_files: &mut Vec<Pat
     }
 }
 
-/// The number of runs with a host error, which make the run invalid. A host
-/// error in one of `groups` (an ELF's parent directory) fails only its test.
-pub fn run_host_errors(runs: &[(PathBuf, RunResult)], groups: &[String]) -> usize {
-    runs.iter()
-        .filter(|(path, result)| {
-            let group = path.parent().and_then(Path::file_name).map(|n| n.to_string_lossy());
-            result.termination == Termination::HostError && !group.is_some_and(|g| groups.iter().any(|x| *x == g))
-        })
-        .count()
+/// The number of cases with infrastructure errors at any stage.
+pub fn run_host_errors(runs: &[(PathBuf, RunResult)]) -> usize {
+    runs.iter().filter(|(_, result)| result.has_host_error()).count()
 }
 
 /// Print the static verdicts to stderr, like the progress of a run.
 pub fn report_statics(statics: &[StaticVerdict]) {
     for verdict in statics {
-        let status = if verdict.passed { "PASS" } else { "FAIL" };
+        let status = if verdict.not_tested { "NOT TESTED" }
+            else if verdict.passed { "PASS" } else { "FAIL" };
         match &verdict.detail {
             Some(detail) => eprintln!("  [static] {status} {} ({detail})", verdict.name),
             None => eprintln!("  [static] {status} {}", verdict.name),
@@ -1146,15 +1144,17 @@ mod tests {
     }
 
     #[test]
-    fn host_errors_in_the_given_groups_fail_only_their_test() {
+    fn host_errors_are_never_guest_verdicts() {
         let runs = vec![
             (PathBuf::from("elfs/io/io-echo.elf"), result(Termination::HostError, Some("executor error"))),
             (PathBuf::from("elfs/runtime/rt-bss-zero.elf"), result(Termination::HostError, Some("loader error"))),
             (PathBuf::from("elfs/runtime-lld/rt-bss-zero-lld.elf"), result(Termination::Success, None)),
         ];
-        assert_eq!(run_host_errors(&runs, &[]), 2);
-        assert_eq!(run_host_errors(&runs, &["runtime".to_owned(), "runtime-lld".to_owned()]), 1);
-        assert_eq!(run_host_errors(&runs[1..], &["runtime".to_owned()]), 0);
+        assert_eq!(run_host_errors(&runs), 2);
+        let mut proof_error = result(Termination::Success, None);
+        proof_error.prove_status = Some("infrastructure_error".into());
+        assert!(proof_error.has_host_error());
+        assert!(!proof_error.scored_pass());
     }
 
     #[test]

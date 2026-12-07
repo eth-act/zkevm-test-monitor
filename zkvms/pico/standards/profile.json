@@ -1,0 +1,36 @@
+{
+  "name": "pico",
+  "exec_perm": "rx",
+  "address_space": {
+    "base": "0x10000",
+    "size": "0x77ff0000"
+  },
+  "boot_addr": null,
+  "input": {
+    "base": "0x0",
+    "size": "0x0"
+  },
+  "memory": [
+    {
+      "base": "0x10000",
+      "size": "0x777e0000"
+    }
+  ],
+  "stack": {
+    "base": "0x77800000",
+    "size": "0x800000"
+  },
+  "symbols": {
+    "stack_bottom": "_stack_bottom",
+    "stack_top": "_stack_top",
+    "heap_start": "_heap_start",
+    "heap_end": "_heap_end"
+  },
+  "sources": {
+    "memory": "vm/src/primitives/layout.rs at 6788178d63aede0a4adbd7ab1a7c6a2ead15dfbb: MIN_SEGMENT_ADDR, HEAP_END, and MEMORY_SIZE.",
+    "exec_perm": "sdk/sdk/pico.ld at 6788178d63aede0a4adbd7ab1a7c6a2ead15dfbb: text PT_LOAD FLAGS(5). The loader in vm/src/compiler/riscv/disassembler/elf.rs uses the ELF entry.",
+    "input": "Pico passes input through its runtime with no fixed ELF input window.",
+    "stack": "sdk/sdk/pico.ld at 6788178d63aede0a4adbd7ab1a7c6a2ead15dfbb: _stack_bottom through _stack_top. The vendor reserves the 64 KiB gap [0x777f0000, 0x77800000).",
+    "symbols": "sdk/sdk/pico.ld at 6788178d63aede0a4adbd7ab1a7c6a2ead15dfbb: _stack_bottom, _stack_top, _heap_start and _heap_end."
+  }
+}
