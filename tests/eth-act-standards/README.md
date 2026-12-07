@@ -15,9 +15,9 @@ commit into `out/deps/zkevm-standards` and records it with each run.
 | `accelerators/` | [C interface for accelerators](https://github.com/eth-act/zkevm-standards/tree/main/standards/c-interface-accelerators) (`zkvm_accelerators.h`) | one program for each of the 19 functions, with valid and invalid known-answer cases (the byte-buffer functions `keccak256`, `sha256`, `ripemd160` and `modexp` also with each buffer at a misaligned address); three programs that pass a NULL pointer and expect a panic |
 | `termination/` | [Termination semantics](https://github.com/eth-act/zkevm-standards/tree/main/standards/standard-termination-semantics) | a failed termination after the guest wrote the `PASS` marker, through each route: `main` returning 1 (`term-main-nonzero`), `abort()` (`term-abort`) and `__builtin_trap()`, `ebreak` with GCC (`term-trap`); and three illegal instructions from ACT4's `ExceptionsSm` cases, which must not execute: `unimp`, which LLVM emits for a trap and so Rust's abort and `panic = "abort"` compile to, all zeros and all ones (`illegal-*`) |
 | `memory/` | [Accelerated memory operations](https://github.com/eth-act/zkevm-standards/tree/main/standards/accelerated-memory-operations) | `memcpy`, `memmove`, `memset` and `memcmp`: Arm's optimized-routines tests (`mem-aor-*`: alignments 0..31, lengths 0..99 and doubling to 800), and our tests for what they miss (`mem-*`: alignments 0..7, lengths 0..72, bytes of 0x80 and more, guard bytes, unchanged inputs); plus link resolution (`mem-link-*`) |
-| `library/` | [Static library and linker script](https://github.com/eth-act/zkevm-standards/tree/main/standards/static-library-and-linker-script) | static checks: the library is an `ar` archive of RISC-V objects; the zkVM supplies a linker script, with `PHDRS`; with each linker, the entry point of every runtime ELF is `_start`, the script defines `_heap_start` and `_heap_end`, and a probe's code and read-only data sections are in separate segments with the required flags; the zkVM reference's loader accepts every guest ELF (`static-validate`) |
+| `library/` | [Static library and linker script](https://github.com/eth-act/zkevm-standards/tree/main/standards/static-library-and-linker-script) | static checks: the library is an `ar` archive of RISC-V objects; the zkVM supplies a linker script, with `PHDRS`; with each linker, the entry point of every runtime ELF is `_start`, the script defines `_heap_start` and `_heap_end`, and a probe's code and read-only data sections are in separate segments with the required flags; Sail observes loader admission for non-crafted guests (`static-validate`) |
 | `runtime/`, `runtime-lld/` | [Static library and linker script](https://github.com/eth-act/zkevm-standards/tree/main/standards/static-library-and-linker-script) | plain C and C++ guests that link only the vendor library, with the vendor's linker script unchanged, with GNU ld (`runtime/`) and with LLD (`runtime-lld/`): the C environment at `main` (`.data`, `.sdata`, `.rodata`, `.bss`, `.sbss` and the stack), zero `.bss` and `.sbss` at `main`, a C++ static constructor, and the heap symbols |
-| `elf/` | [ELF loading and validation](https://github.com/eth-act/zkevm-standards/tree/main/standards/elf-loading-and-validation) | the initial memory image (`.data`, `.bss`, `.rodata`); loads from the executable segment; calls to code in `.data` and to code that the guest wrote; a store over code; crafted ELFs, labelled by the zkVM reference's loader, that the loader must accept (ignored section headers and `PT_NOTE`, `p_paddr`, zero fill after 17 to 23 file bytes) or reject (one for each header, segment and entry point check); for a `PF_X` zkVM, the static check `static-exec-decodes` (see ELF loading) |
+| `elf/` | [ELF loading and validation](https://github.com/eth-act/zkevm-standards/tree/main/standards/elf-loading-and-validation) | the initial memory image (`.data`, `.bss`, `.rodata`); loads from the executable segment; calls to code in `.data` and to code that the guest wrote; a store over code; crafted ELFs with explicit accept/reject expectations; for a `PF_X` zkVM, the static check `static-exec-decodes` (see ELF loading) |
 | `layout/` | [Memory layout restrictions](https://github.com/eth-act/zkevm-standards/tree/main/standards/memory-layout-restrictions) | writes and reads at the first and last bytes of the heap that the vendor's linker symbols declare (`layout-heap-ends`); `sp` at `main` in the declared stack, and writes and reads at its lowest bytes (`layout-stack-ends`); the symbols come from the zkVM's `profile.json`, and `static-validate` checks every segment against its `memory` regions |
 | `guard/` | [Memory safety guard regions](https://github.com/eth-act/zkevm-standards/tree/main/standards/memory-safety-guard-regions) | a byte load and a byte store at the first and the last byte of the null pointer trap region (`guard-null-*`: `0x0` and `0xfff`) and at the highest and the lowest byte of the 4 kB below the stack bottom (`guard-stack-{lb,sb}-{1,4096}`), each expected to terminate abnormally; a byte store and a byte load at the stack bottom, expected to complete (`guard-stack-bottom`); the memory map is `static-validate` |
 
@@ -184,16 +184,13 @@ symbols for the heap start and end and for the stack bottom and top (`symbols`, 
 bound the script does not declare; the standard names no symbols, so the profile uses the
 vendor's names), each with a citation in `sources`.
 
-The static check `static-validate` (see "Static library and linker script") loads every linked
-guest with the zkVM reference under this profile, which rejects a `PT_LOAD` segment outside the
-`memory` regions.
+The static check `static-validate` (see "Static library and linker script") uses Sail to
+inspect each non-crafted guest under its resolved profile.
 
 The guests get the declared symbols as macros (`layout/layout.h`). A guest that needs a symbol
 that is `null` fails with "linker script declares no <bound>", so a missing symbol fails one
 test and does not stop the build. The guests access only the declared ends of the heap and the
-stack, because the standard sets no size and requires no fault. The reference's own linker script
-declares no stack (eth-act/zkevm-standards#76), so `zkvms/reference/standards/link.ld` defines
-`_stack_bottom` and `_stack_top` for its profile's fixed stack region.
+stack, because the standard sets no size and requires no fault.
 
 The `layout/` tests do not check the standard's `libc` clause ("the linker script must define
 symbols that the `libc` implementation depends upon"): the standard names no C library, and
@@ -209,12 +206,7 @@ it (`symbols.stack_bottom`), and `build-guests.sh` passes it to the guests as
 required 4 kB and expect `fail`. `guard-stack-bottom` stores and then loads the stack bottom and
 must pass. With the `-1` programs, it shows that the guard region is "adjacent to the bottom of
 the stack with no gap between them". A platform whose `stack_bottom` is `null` (SP1 and OpenVM)
-declares no stack bottom, so it has no stack guard region to test: there the `guard-stack-*`
-programs fail through `print_error()` ("the platform declares no stack bottom"), and
-`build-guests.sh` drops their `.outcome` and `.prove-failure`. On the reference,
-`zkvms/reference/standards/link.ld` defines `_stack_bottom` and `_stack_top` for the
-`reference-rx` stack region, which the reference's own script does not declare
-(eth-act/zkevm-standards#76).
+declares no stack bottom, so `build-guests.sh` records its stack guard cases as `not_tested`.
 
 Every guard test that expects `fail` has a `.prove-failure` file: in the prove modes it is proved
 too, and fails if its proof verifies as a successful execution (GUA9).
@@ -222,8 +214,7 @@ too, and fails if its proof verifies as a successful execution (GUA9).
 The memory map that the standard requires (the null region and the stack guard region "must not
 be mapped to readable or writable memory", and the null region "must not be used by the zkVM
 runtime, linker scripts, or any other system component") is the static check `static-validate`:
-the zkVM reference's loader rejects every guest whose segments map the null page or the page
-below the profile's stack (`null page is mapped`, `stack guard page is mapped`).
+Sail reports rejection of segments mapping the null page or the guard below the stack.
 
 ZisK has a fixed public output area of 64 u32 words with zero padding. On ZisK, the runner
 therefore accepts output that equals the expected bytes followed by zero bytes.
@@ -293,7 +284,7 @@ check to `library/static-results.json`, with the requirement IDs of the check
 | `lib-entry`, `lib-entry-lld` | "The linker script must set the ELF entry point to `_start`." | in every runtime ELF of the linker, `e_entry` is the address of `_start` |
 | `lib-heap-symbols`, `lib-heap-symbols-lld` | "Define the following two symbols": `_heap_start` and `_heap_end` | `rt-heap-symbols` defines both. It references them, so a `PROVIDE` in the script also defines them |
 | `lib-segments`, `lib-segments-lld` | "assign the code sections (`.text*`, `.init`, `.fini`) to an executable, non-writable segment, and assign every read-only data section (`.rodata*`, `.srodata*`, `.eh_frame*`, `.gcc_except_table`, `.data.rel.ro`, ...) to a separate readable, non-executable segment" | the probe `library/rt-segments.c` has a symbol in each named section and an `.eh_frame`. In the linked probe (`library/rt-segments.probe`, `rt-segments-lld.probe`), each code section is in a segment with `PF_X` and without `PF_W`, and each read-only data section is in a segment with `PF_R` and without `PF_X` |
-| `static-validate` | the loader checks of the ELF loading, memory layout and guard regions standards | for every guest ELF of the run (the ACT4 guests and the runtime guests, not the crafted `elf/accept-*` and `elf/reject-*` variants), `tools/resolve_profile.py` resolves the zkVM's `profile.json` for the ELF, then the zkVM reference's `zkvm-run --validate` loads it; the check fails with `<elf>: REJECT <message>` for each ELF the reference rejects. Every zkVM's run builds the reference platform image for `out/bin/zkvm-run`. A platform without `profile.json` (Pico) has no such verdict |
+| `static-validate` | the loader checks of the ELF loading, memory layout and guard regions standards | `sail-elf-check --validate` reports admission under the vendor profile resolved for each non-crafted guest ELF. Only a build selecting `library` with a profile builds and uses the checker. A rejection of the exact disputed stack backing is deferred; other rejections fail |
 
 The probe links without `--gc-sections`, because GNU ld then drops its `.eh_frame`. It does not
 run. A section that the link discards is in no segment, so it passes: SP1's script discards
@@ -359,11 +350,11 @@ verdict, because an abnormal termination would pass these tests.
   `reject-entry-misaligned`, `reject-entry-outside`, `reject-entry-not-exec`, and, with
   `boot_addr`, `reject-entry-not-boot`.
 
-The mutation defines the expected outcome. The builder resolves the profile
-from the unmodified `elf-image` and compares `zkvm-run --validate` against that
-outcome. It archives both verdicts, the resolved profile, and stderr. A
-disagreement stops the build unless its exact diagnostic matches a documented
-exception in `reference-known-differences.txt`.
+The mutation defines the vendor expectation. A positive whose unmodified base has a single
+zero-file-size RW `PT_LOAD` spanning the entire nonempty declared stack is recorded as
+`not_tested` while the stack-backing rule is unresolved. Its bytes remain available as
+`.elf.unscored`. Negative fixtures keep `reject` sidecars even on a disputed base; a rejection
+of such a guest does not establish that the specific changed field caused it.
 
 SP1's and OpenVM's executors exit 3 when the zkVM's loader returns an error, and the ZisK backend
 reads `ziskemu`'s error line (see the classes above). Through ere, a zkVM error from ere's `setup`
@@ -377,8 +368,8 @@ The test passes only if the prover makes no proof and writes no proof file (`ref
 
 For an execute-only zkVM (`exec_perm` `x`), `tools/static_checks.py` adds `static-exec-decodes` to
 the `library` group: on every guest ELF that the zkVM's linker script linked (not on the crafted
-variants), `zkvm-run --check-exec-decodes` decodes each word of the `PF_X`-only segments as an
-RV64IM instruction (ELF19). That code and read-only data are in separate segments (ELF24) is
+variants), `sail-elf-check --check-exec-decodes` decodes file-backed execute-only segment bytes as
+RV64IM instructions (ELF19). That code and read-only data are in separate segments (ELF24) is
 `lib-segments`.
 
 The tests do not check `e_flags`, the order of the program headers, the proof's commitment,
@@ -392,7 +383,6 @@ in an execute-only segment).
 | ZisK | `ziskos-staticlib` + ZisK's own linker script at tag v1.4.0-alpha, the version eth-act/ere pins | `ziskemu` at the same tag (`out/bin/zisk-eth-act-standards-emu`) |
 | SP1 | zkEVM SDK `libzkevm.a` + `zkvm.ld` (`make sdk` in `zkevm/`) at upstream tag v6.9.0, the version eth-act/ere pins | `sp1-eth-act-standards-executor` (`zkvms/sp1/standards/executor`) |
 | OpenVM | none from OpenVM; eth-act/ere's `ere-platform-openvm` at the ere revision the runner pins, over OpenVM tag v2.1.0-preview | `openvm-eth-act-standards-executor` (`zkvms/openvm/standards/executor`) |
-| reference | a stub library with every symbol of the reference's `zkvm_library` (one `ebreak` each), and `zkvms/reference/standards/link.ld` (the reference layout with ACT's sections), which the runtime guests and the static checks also use as the reference's linker script | `zkvm-run` from eth-act/zkevm-standards `reference/` at the commit `config.json` pins (`out/bin/zkvm-run`) |
 | Pico | Pico's static library `libpico_zkvm.a` + `pico.ld` (`cargo pico lib`) at tag v3.1.5, the version eth-act/ere pins | none: Pico runs only through ere |
 
 The ZisK image pins its own ZisK tag, not the monitor's ZisK pin for the ACT4 suites. It
@@ -465,28 +455,8 @@ OPENVM_EXECUTOR_GIT=https://github.com/<owner>/openvm OPENVM_EXECUTOR_REV=<commi
   BACKEND=noere ACT4_MODE=full ./run eth-act-standards-tests openvm
 ```
 
-### Running on the reference
-
-`./run eth-act-standards-tests reference` runs the tests on the executable reference of
-eth-act/zkevm-standards (`reference/`, Sail and Lean) at the commit `config.json` pins
-(`zkevm_standards_commit`). The image builds the Lean reference (about 15 minutes) and a stub
-static library: the reference performs a library function when the PC reaches its symbol, so
-the stubs only define the symbols. The guests are built with the reference ISA config
-(`zkvms/reference/isa-configs/reference-rv64im-zicclsm/`), whose halt macros write `PASS` or
-`FAIL` with `write_output` and halt through `_start`, and run under the memory profile
-`zkvms/reference/standards/profile.json` (`reference-rx`).
-
-The reference only executes (`BACKEND` and `ACT4_MODE` are ignored), and its runs record no
-history: the script prints `reference run: history not recorded`. `zkvm-run` reports `success`,
-`failure:<code>`, `fault` (abnormal termination without a code), or one of three host errors:
-`unspecified:<symbol>` (an accelerator call: the reference gives no accelerator semantics, so
-the `accelerators` group never passes), `stuck:<message>` and `lean_out_of_fuel`. A loader
-rejection (`REJECT <message>`) is a rejected ELF: only a test with the outcome `reject` passes.
-
-`EXECUTE_TIMEOUT` (seconds, default 600; 7200 for the reference, which runs some tens of thousands of
-instructions a second) limits each execution on every backend; a longer execution is a host
-error `execute timeout after <N>s`. On the reference the accelerator tests are host errors, so
-the script prints the summary of a run with host errors instead of stopping.
+`EXECUTE_TIMEOUT` (seconds, default 600) limits each execution on the vendor backends. A longer
+execution is a host error `execute timeout after <N>s`.
 
 ### Requirement IDs and `.req`
 
@@ -499,12 +469,22 @@ fails if a requirement of a covered standard that the table says the monitor che
 (`monitor` or `monitor-static`) has no test, or if a `.req` file names an unknown ID. It reads
 the pinned standards checkout (`out/deps/zkevm-standards`, or `--standards DIR`).
 
-### Reference agreement
+### Sail model agreement
 
-Reference coverage depends on the pinned engine. The results record the stages
-that ran and preserve oracle disagreements. To document an ambiguous ELF
-case, add a standards issue and an entry with the exact reference diagnostic
-in `reference-known-differences.txt`.
+The vendor build does not use Sail to assign fixture outcomes. To compare published mutations
+with Sail separately, run against the `elf/` directory and the source vendor profile:
+
+```bash
+python3 tests/eth-act-standards/tools/check_elf_model.py \
+  --elf-dir "$ELF_DIR" --profile "$PROFILE" --checker "$CHECKER"
+```
+
+The command resolves the stack from `elf-image.elf`, checks scored and unscored mutations, and
+writes `model-agreement/reference-validation.tsv`, the resolved profile and each stderr log.
+It exits 1 on disagreement, 2 on a tool or artifact error, and 0 on full agreement. It never
+changes a sidecar or an ELF. Library checks store their separate per-ELF observations in
+`sail-static/`. If all other artifacts pass, a rejection deferred for the unresolved stack
+backing rule makes that static check `not_tested`; any definite failure still fails the check.
 
 ### Memory profiles
 
@@ -514,7 +494,7 @@ permission (`exec_perm`), the regions where loadable segments may be placed (`me
 addressable space, and two keys the reference ignores: `sources` (where each value comes
 from) and `symbols` (the zkVM's linker symbols for the stack and the heap, or `null`).
 `tools/resolve_profile.py PROFILE ELF OUT` fills in the stack range of one linked ELF from its
-`symbols` and writes a profile `zkvm-run --validate` reads.
+`symbols` and writes the profile consumed by `sail-elf-check`.
 
 ### Selecting tests
 
@@ -547,10 +527,6 @@ config.
    flag to
    `src/run-eth-act-standards-tests.sh`.
 4. Add `zkvms/<zkvm>/standards/profile.json`, its memory profile (see "Memory profiles").
-
-`zkvms/reference/` is the reference platform: its image builds the reference from
-eth-act/zkevm-standards instead of a vendor library, and its runs are compared with every
-zkVM's (see "Running on the reference").
 
 ## Accelerator vectors
 
