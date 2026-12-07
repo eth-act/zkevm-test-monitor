@@ -2,7 +2,8 @@
 
 These tests check the guest interfaces that the
 [EIP-8025 readiness review](https://github.com/jsign/eip-8025/blob/jsign-readiness/READINESS.md#zkvms)
-asks of each zkVM, including ELF loading and termination semantics. The standards
+asks of each zkVM, including ELF loading, memory layout, and termination
+semantics. The standards
 repository is pinned by `zkevm_standards_commit` in `config.json`. The guests include
 `zkvm_io.h` and `zkvm_accelerators.h` from it. `src/run-eth-act-standards-tests.sh` fetches that
 commit into `out/deps/zkevm-standards` and records it with each run.
@@ -14,6 +15,7 @@ commit into `out/deps/zkevm-standards` and records it with each run.
 | `termination/` | [Termination semantics](https://github.com/eth-act/zkevm-standards/tree/main/standards/standard-termination-semantics) | a failed termination after the guest wrote the `PASS` marker, through each route: `main` returning 1 (`term-main-nonzero`), `abort()` (`term-abort`) and `__builtin_trap()`, `ebreak` with GCC (`term-trap`); and three illegal instructions from ACT4's `ExceptionsSm` cases, which must not execute: `unimp`, which LLVM emits for a trap and so Rust's abort and `panic = "abort"` compile to, all zeros and all ones (`illegal-*`) |
 | `memory/` | [Accelerated memory operations](https://github.com/eth-act/zkevm-standards/tree/main/standards/accelerated-memory-operations) | `memcpy`, `memmove`, `memset` and `memcmp`: Arm's optimized-routines tests (`mem-aor-*`: alignments 0..31, lengths 0..99 and doubling to 800), and our tests for what they miss (`mem-*`: alignments 0..7, lengths 0..72, bytes of 0x80 and more, guard bytes, unchanged inputs); plus link resolution (`mem-link-*`) |
 | `elf/` | [ELF loading and validation](https://github.com/eth-act/zkevm-standards/tree/main/standards/elf-loading-and-validation) | the initial memory image (`.data`, `.bss`, `.rodata`); loads from the executable segment; calls to code in `.data` and to code that the guest wrote; a store over code; crafted ELFs, labelled by the zkVM reference's loader, that the loader must accept (ignored section headers and `PT_NOTE`, `p_paddr`, zero fill after 17 to 23 file bytes) or reject (one for each header, segment and entry point check); for a `PF_X` zkVM, the static check `static-exec-decodes` (see ELF loading) |
+| `layout/` | [Memory layout restrictions](https://github.com/eth-act/zkevm-standards/tree/main/standards/memory-layout-restrictions) | writes and reads at the first and last bytes of the heap that the vendor's linker symbols declare (`layout-heap-ends`); `sp` at `main` in the declared stack, and writes and reads at its lowest bytes (`layout-stack-ends`); the symbols come from the zkVM's `profile.json`, and `static-validate` checks every segment against its `memory` regions |
 
 By default the suite runs through ere, with execute, prove and verify (`ACT4_MODE`, default
 `full`). Every stage must give the expected public output. A test that expects an abnormal
@@ -160,6 +162,31 @@ error, so a strong symbol alone does not show its source. `-Wl,--trace-symbol=<f
 `-Wl,-Map=<file>`) shows which input defined it.
 
 The test does not check the standard's documentation or LTO clauses.
+
+The `layout/` tests check this sentence of the memory layout standard: "Each zkVM vendor must
+provide its own linker script that correctly describes its memory constraints, including the
+location and size of critical memory regions such as heap and stack areas".
+The zkVM's memory profile `zkvms/<zkvm>/standards/profile.json` (see "Memory profiles")
+records, from the zkVM's source at the pinned version, the memory regions that the zkVM defines
+(`memory`, from its executor and prover, not from the linker script) and the vendor's linker
+symbols for the heap start and end and for the stack bottom and top (`symbols`, `null` for a
+bound the script does not declare; the standard names no symbols, so the profile uses the
+vendor's names), each with a citation in `sources`.
+
+The static check `static-validate` (see "Static library and linker script") loads every linked
+guest with the zkVM reference under this profile, which rejects a `PT_LOAD` segment outside the
+`memory` regions.
+
+The guests get the declared symbols as macros (`layout/layout.h`). A guest that needs a symbol
+that is `null` fails with "linker script declares no <bound>", so a missing symbol fails one
+test and does not stop the build. The guests access only the declared ends of the heap and the
+stack, because the standard sets no size and requires no fault. On the reference, whose stack is
+a fixed region of its profile and not a linker symbol, `layout-stack-ends` fails (listed in
+`reference-known-differences.txt`).
+
+The `layout/` tests do not check the standard's `libc` clause ("the linker script must define
+symbols that the `libc` implementation depends upon"): the standard names no C library, and
+ACT links the guests without one.
 
 ZisK has a fixed public output area of 64 u32 words with zero padding. On ZisK, the runner
 therefore accepts output that equals the expected bytes followed by zero bytes.
@@ -388,9 +415,8 @@ from) and `symbols` (the zkVM's linker symbols for the stack and the heap, or `n
 
 On both paths, `TESTS` runs only some tests and records no history. It holds words separated by
 spaces or commas. A word that is a test name (`io-echo`) or a group (`io`, `accelerators`,
-`memory`, `termination`, `elf`) selects exactly that. Any
-other word is a glob (`io-write-*`) or a substring (`bls`) of the test names. A word that selects
-no test stops the run.
+`memory`, `termination`, `elf`, `layout`) selects exactly that. Any other word is a glob
+(`io-write-*`) or a substring (`bls`) of the test names. A word that selects no test stops the run.
 
 ```bash
 TESTS=io-echo BACKEND=noere ACT4_MODE=full ./run eth-act-standards-tests openvm
