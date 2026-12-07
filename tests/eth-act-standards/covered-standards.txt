@@ -4,6 +4,7 @@ IO
 TER
 IAM
 TGT
+LIB
 ELF
 LAY
 GUA

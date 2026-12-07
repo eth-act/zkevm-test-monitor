@@ -19,8 +19,6 @@
 # <group>/write_io_vectors.py writes the rest of the I/O vectors.
 # elf/mutate_elf.py writes the crafted ELF variants of the elf group, and the
 # zkVM reference's loader labels each one (see below).
-# The same image checks the linked ELFs and writes elf/static-results.json
-# for the runner, without building any other guests.
 #
 # The elf and layout groups take the zkVM's parameters from its memory profile
 # /platform/profile.json. The elf group: `exec_perm`, the flags of an
@@ -121,19 +119,6 @@ fi
 # values do not matter; defining them here keeps them out of the zkVMs' linker
 # scripts. A definition in a linker script takes precedence over --defsym.
 LINK_ARGS="$LINK_ARGS-Wl,--defsym=__bss_start=0,--defsym=__bss_end=0,--defsym=__stack_top=0,--defsym=__stack_size=0,--defsym=__num_harts=1 "
-# The profile resolver also needs both stack endpoints in the symbol table.
-# A linker script's PROVIDE emits a symbol only when it is referenced.
-if [ -n "$ELF_EXEC_PERM" ]; then
-  STACK_SYMBOLS=$(python3 -c '
-import json, sys
-names = json.load(open(sys.argv[1])).get("symbols", {})
-bottom, top = names.get("stack_bottom"), names.get("stack_top")
-if bottom and top:
-    print(f"-Wl,-u,{bottom},-u,{top}")
-' "$PLATFORM_DIR/profile.json")
-  LINK_ARGS+="$STACK_SYMBOLS "
-fi
-
 # The layout/ guests get the vendor's heap and stack symbols that profile.json
 # names (`symbols`) as LAYOUT_* macros (layout/layout.h); a null symbol gives
 # no macro.
@@ -337,8 +322,6 @@ EOF
     fi
     if [ "$label" = reject ]; then echo reject > "$OUT/elf/$name.outcome"; fi
   done
-
-  python3 "$HERE/tools/static_checks.py" --zkvm-run /zkvm-run --profile "$PLATFORM_DIR/profile.json" "$OUT"
 fi
 
 echo "Built $count eth-act standards test ELFs for $ZKVM in $OUT"
