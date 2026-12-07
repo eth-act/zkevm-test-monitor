@@ -1,0 +1,10 @@
+[package]
+name = "type2-sp1-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+ere-dockerized = { git = "https://github.com/eth-act/ere", rev = "27f9513141a3902c26273f0d39795444ba67bfd0" }
+serde_json = "1"
