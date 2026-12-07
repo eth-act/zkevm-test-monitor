@@ -90,6 +90,7 @@
         <div id="dashboard" style="display: none;"></div>
     </div>
 
+    <script src="stage-counts.js"></script>
     <script>
     function resultClass(passed, total) {
         if (passed == null || total == null) return 'none';
@@ -103,6 +104,8 @@
 
     function execPassedCount(run) {
         if (!run) return null;
+        const measured = measuredStage(run, "execution");
+        if (measured) return measured.passed;
         if (Array.isArray(run.passed)) {
             // Execution passed = passed + prove_failed + verify_failed (all executed OK)
             return run.passed.length + (run.prove_failed?.length || 0) + (run.verify_failed?.length || 0);
@@ -115,12 +118,17 @@
     // it verifies, which its own verdict already records. A static verdict of
     // the guest build (static_tests) does not run, so it is left out too.
     function countProveVerify(run) {
-        if (!run?.has_proving) return { prove: null, verify: null, total: null };
+        const prove = measuredStage(run, 'prove');
+        const verify = measuredStage(run, 'verify');
+        if (prove && verify) {
+            return { prove: prove.passed, verify: verify.passed, proveTotal: prove.total, verifyTotal: verify.total };
+        }
+        if (!run?.has_proving) return { prove: null, verify: null, proveTotal: null, verifyTotal: null };
         const skip = new Set([...(run.expected_failures || []), ...(run.static_tests || [])]);
         const count = list => (Array.isArray(list) ? list : []).filter(n => !skip.has(n)).length;
         const total = run.total - skip.size;
         const proved = total - count(run.failed) - count(run.prove_failed);
-        return { prove: proved, verify: proved - count(run.verify_failed), total };
+        return { prove: proved, verify: proved - count(run.verify_failed), proveTotal: total, verifyTotal: total };
     }
 
     // Suites listed in config.json `zkvms.<name>.ere.suites` run through ere; the
@@ -214,12 +222,12 @@
                 return `<tr>
                     <td><strong><a href="zkvm.html?name=${row.name}">${row.name.toUpperCase()}</a></strong></td>
                     <td>${versionHtml(c, std || full)}</td>
-                    ${resultCell(execPassedCount(std), std?.total, stdLink)}
-                    ${pv.prove != null ? resultCell(pv.prove, pv.total, stdLink) : '<td class="none">&mdash;</td>'}
-                    ${pv.verify != null ? resultCell(pv.verify, pv.total, stdLink) : '<td class="none">&mdash;</td>'}
-                    ${resultCell(execPassedCount(row.standardsRun), row.standardsRun?.total, standardsLink)}
-                    ${resultCell(spv.prove, spv.total, standardsLink)}
-                    ${resultCell(spv.verify, spv.total, standardsLink)}
+                    ${resultCell(execPassedCount(std), executionTotal(std), stdLink)}
+                    ${pv.prove != null ? resultCell(pv.prove, pv.proveTotal, stdLink) : '<td class="none">&mdash;</td>'}
+                    ${pv.verify != null ? resultCell(pv.verify, pv.verifyTotal, stdLink) : '<td class="none">&mdash;</td>'}
+                    ${resultCell(execPassedCount(row.standardsRun), executionTotal(row.standardsRun), standardsLink)}
+                    ${resultCell(spv.prove, spv.proveTotal, standardsLink)}
+                    ${resultCell(spv.verify, spv.verifyTotal, standardsLink)}
                     <td>${formatDate(lastDate)}</td>
                 </tr>`;
             }).join('\n');

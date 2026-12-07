@@ -283,6 +283,20 @@ pub struct RunResult {
 }
 
 impl RunResult {
+    pub fn has_host_error(&self) -> bool {
+        self.termination == Termination::HostError
+            || self.prove_status.as_deref() == Some("infrastructure_error")
+            || self.verify_status.as_deref() == Some("infrastructure_error")
+    }
+
+    pub fn scored_pass(&self) -> bool {
+        self.passed && !self.has_host_error()
+            && self.prove_status.as_deref() != Some("failed")
+            && self.verify_status.as_deref() != Some("failed")
+            && (self.verify_status.as_deref() != Some("rejected")
+                || matches!(self.termination, Termination::Failure { .. }))
+    }
+
     /// The result of an execution without proving.
     pub fn executed(
         start: Instant,
@@ -1234,14 +1248,32 @@ fn zisk_loader_error(exit_code: Option<i32>, stderr: &str) -> bool {
         })
 }
 
+/// Standalone ziskemu's explicit exit and trap records both use host status 1.
+/// The outer option identifies the record; only guest exits carry a code.
+fn zisk_exit_one(exit_code: Option<i32>, stderr: &str) -> Option<Option<i32>> {
+    if exit_code != Some(1) {
+        return None;
+    }
+    stderr.lines().find_map(|line| {
+        if let Some(code) = line.strip_prefix("Error during emulation: guest exited with code ") {
+            return code.parse::<i32>().ok().filter(|n| n.to_string() == code).map(Some);
+        }
+        let fields = line.strip_prefix("Error during emulation: ExecutionFailed { reason: Trap, step: ")?
+            .strip_suffix(" }")?;
+        let (step, pc) = fields.split_once(", pc: ")?;
+        [step, pc].iter().all(|field| {
+            field.parse::<u64>().is_ok_and(|n| n.to_string() == *field)
+        }).then_some(None)
+    })
+}
+
 /// Zisk: invoke `<binary> -e <elf_path> -o <file>`, with `-i` (the framed input)
 /// when the test has an input vector.
 ///
 /// Termination:
-/// - ZisK reports no error code: ZisK >= 1.2 ignores `a0` at the exit ecall.
-///   A guest fault (`zisk_guest_fault`; "finished with error" comes with
-///   exit 0) means that ZisK rejected the execution, so the guest terminated
-///   abnormally without a code. Any other non-zero exit is a host error.
+/// - Explicit guest exit/trap records with host status 1 distinguish guest
+///   failure with a code from a trap. Prior guest fault records still denote
+///   abnormal termination without a code; other non-zero exits are host errors.
 /// - The ZisK ACT4 halt macros write `PASS` or `FAIL` to public output 0
 ///   (zkvms/zisk/isa-configs/*/rvmodel_macros.h). `FAIL` is an abnormal
 ///   termination, and `PASS` shows the pass halt. Without a marker, the guest
@@ -1282,6 +1314,9 @@ fn run_zisk(binary: &Path, elf_path: &Path, input: Option<&[u8]>) -> Execution {
                 return Ok(Execution::rejected(exit_code, format!("the zkVM rejected the ELF: {reason}")));
             }
             let detail = format!("emulator error (exit {}): {reason}", exit_text(exit_code));
+            if let Some(code) = zisk_exit_one(exit_code, &stderr) {
+                return Ok(Execution::failure(exit_code, code, detail));
+            }
             if !zisk_guest_fault(exit_code, &stderr) {
                 return Ok(Execution::host_error(exit_code, detail));
             }
@@ -1997,6 +2032,29 @@ mod tests {
             r.detail.as_deref(),
             Some("the zkVM rejected the ELF: Error during emulation: Unknown(\"ROM file is not a valid ELF file\")")
         );
+    }
+
+    #[test]
+    fn zisk_distinguishes_exit_one_records() {
+        let exit = "Error during emulation: guest exited with code 1";
+        let trap = "Error during emulation: ExecutionFailed { reason: Trap, step: 123, pc: 2415919280 }";
+        for (line, code) in [(exit, Some(1)), (trap, None)] {
+            let r = ziskemu(&format!("echo '{line}' >&2; exit 1"), None);
+            assert_eq!(r.exit_code, Some(1));
+            assert_eq!(r.termination, failure(code));
+        }
+        for line in [
+            format!("prefix {exit}"),
+            format!("{exit} extra"),
+            "Error during emulation: guest exited with code 2147483648".into(),
+            trap.replace("123", "N/A"),
+            trap.replace("Trap", "Linker"),
+        ] {
+            let r = ziskemu(&format!("echo '{line}' >&2; exit 1"), None);
+            assert_eq!(r.termination, Termination::HostError);
+        }
+        let r = ziskemu(&format!("echo '{exit}' >&2; exit 2"), None);
+        assert_eq!(r.termination, Termination::HostError);
     }
 
     #[test]
