@@ -5,7 +5,10 @@
 #    (zkvms/<zkvm>/standards/Dockerfile).
 # 2. Builds the C test guests in tests/eth-act-standards/ as ACT4 C tests in the
 #    zkVM's ACT4 image (zkvms/<zkvm>/act4.Dockerfile), linked against that library.
-#    The pinned reference checks the linked ELFs against the zkVM's memory profile.
+#    Then builds the runtime guests, which link only that library with the zkVM's
+#    linker script unchanged, with GNU ld and LLD, and checks the library and the
+#    script (tests/eth-act-standards/build-runtime-guests.sh, in the image
+#    tests/eth-act-standards/runtime.Dockerfile).
 # 3. Runs them with runner, and appends a run to
 #    results/history/<zkvm>-eth-act-standards.json:
 #    - ere path (default): on the official ere image of the revision that
@@ -22,8 +25,8 @@
 # always in execute mode on the noere path, and the run records no history.
 # TESTS="<word> ..." runs only the selected tests and records no history. A word
 # that is a test name (io-echo) or a group (io, accelerators, memory, termination,
-# elf, layout, guard) selects exactly that; any other word is a glob (io-write-*)
-# or a substring (bls) of the test names.
+# elf, layout, guard, library, runtime, runtime-lld) selects exactly that; any
+# other word is a glob (io-write-*) or a substring (bls) of the test names.
 set -euo pipefail
 source "$(dirname "$0")/shared/cuda.sh"
 
@@ -78,8 +81,9 @@ mkdir -p "$RESULTS_DIR" out/bin
 # VENDOR_LIB: the zkVM's C library in the image, copied out for the guest build.
 # VENDOR_LD: the zkVM's own linker script in the image, at the same commit, copied
 #   out for the guest build, which applies zkvms/<zkvm>/standards/link.ld.patch to
-#   it. Empty when the zkVM publishes none (OpenVM): then
-#   zkvms/<zkvm>/standards/link.ld is used.
+#   it. The runtime guests use it unchanged. Empty when the zkVM publishes none
+#   (OpenVM): then zkvms/<zkvm>/standards/link.ld is used, and the runtime guests
+#   link with zkvms/<zkvm>/standards/link-args.
 # IMAGE_COMMIT_FILES: "<image path>:<name>" commit files copied next to the ELFs.
 # COMMIT_FILE: the zkVM commit to record for the run.
 # NOTES: a note to record with every run (shown on the dashboard).
@@ -160,6 +164,9 @@ case "$ZKVM" in
     IMAGE_EMULATOR="/out/zkvm-run"
     VENDOR_LIB="/out/libzkvm_reference.a"
     # The platform's link.ld: the reference layout with ACT's sections placed.
+    # The reference publishes no linker script for guests, so this is the
+    # reference's script for the runtime guests and the static checks too
+    # (copied into the vendor directory below).
     VENDOR_LD=""
     IMAGE_COMMIT_FILES="/reference-commit.txt:vendor-commit.txt"
     COMMIT_FILE="$ELF_DIR/vendor-commit.txt"
@@ -235,24 +242,25 @@ docker run --rm --entrypoint cat "$IMAGE" "$VENDOR_LIB" > "$VENDOR_DIR/$(basenam
 if [ -n "$VENDOR_LD" ]; then
   docker run --rm --entrypoint cat "$IMAGE" "$VENDOR_LD" > "$VENDOR_DIR/$(basename "$VENDOR_LD")"
 fi
+if [ "$ZKVM" = "reference" ]; then
+  cp "$PLATFORM_DIR/link.ld" "$VENDOR_DIR/link.ld"
+fi
 
-# build-guests.sh labels crafted variants and checks the linked ELFs with the
-# reference at the standards pin. A platform without a profile does neither.
-CHECKER_MOUNT=()
-if [ "${G2_MSM_SHARDS:-0}" != 1 ] && [ -f "$PLATFORM_DIR/profile.json" ]; then
-  ZKVM_RUN="out/bin/zkvm-run"
-  if [ "$ZKVM" != "reference" ]; then
-    echo "Building the reference platform image for zkvm-run..."
-    docker build --build-arg "STANDARDS_COMMIT=$STANDARDS_COMMIT" -t reference-eth-act-standards:latest \
-      -f zkvms/reference/standards/Dockerfile zkvms/reference/standards \
-      > "$RESULTS_DIR/eth-act-standards-reference-image.log" 2>&1 || {
-      echo "  Failed to build reference-eth-act-standards:latest — check $RESULTS_DIR/eth-act-standards-reference-image.log"
-      exit 1
-    }
-    docker run --rm --entrypoint cat reference-eth-act-standards:latest /out/zkvm-run > "$ZKVM_RUN"
-    chmod +x "$ZKVM_RUN"
-  fi
-  CHECKER_MOUNT=(-v "$PWD/$ZKVM_RUN:/zkvm-run:ro")
+# build-guests.sh labels the crafted ELFs of the elf group, and the static
+# checks validate every guest ELF, with the zkVM reference's zkvm-run, so every
+# zkVM's run builds the reference platform image, at the standards commit
+# config.json pins, for out/bin/zkvm-run.
+ZKVM_RUN="out/bin/zkvm-run"
+if [ "$ZKVM" != "reference" ]; then
+  echo "Building the reference platform image for zkvm-run..."
+  docker build --build-arg "STANDARDS_COMMIT=$STANDARDS_COMMIT" -t reference-eth-act-standards:latest \
+    -f zkvms/reference/standards/Dockerfile zkvms/reference/standards \
+    > "$RESULTS_DIR/eth-act-standards-reference-image.log" 2>&1 || {
+    echo "  Failed to build reference-eth-act-standards:latest — check $RESULTS_DIR/eth-act-standards-reference-image.log"
+    exit 1
+  }
+  docker run --rm --entrypoint cat reference-eth-act-standards:latest /out/zkvm-run > "$ZKVM_RUN"
+  chmod +x "$ZKVM_RUN"
 fi
 
 # The guests are built as ACT4 C tests in the zkVM's ACT4 image, the image the
@@ -281,13 +289,36 @@ docker run --rm --entrypoint bash \
   -v "$PWD/zkvms/${ZKVM}/isa-configs:/act4-config:ro" \
   -v "$PWD/$VENDOR_DIR:/vendor:ro" \
   -v "$PWD/$ELF_DIR:/elfs" \
-  "${CHECKER_MOUNT[@]}" \
+  -v "$PWD/$ZKVM_RUN:/zkvm-run:ro" \
   "$ACT_IMAGE" -c "/eth-act-standards-tests/build-guests.sh $ZKVM /elfs; status=\$?; chown -R $(id -u):$(id -g) /elfs /cache; exit \$status" \
   > "$RESULTS_DIR/eth-act-standards-build.log" 2>&1 || {
   echo "  Failed to build eth-act standards test guests — check $RESULTS_DIR/eth-act-standards-build.log"
   exit 1
 }
 
+# The runtime guests (groups runtime and runtime-lld) and the static checks of
+# the library, its linker script and the guest ELFs (group library, in
+# library/static-results.json).
+RUNTIME_IMAGE="eth-act-standards-runtime:latest"
+echo "Building the runtime guest image..."
+docker build -t "$RUNTIME_IMAGE" - < tests/eth-act-standards/runtime.Dockerfile \
+  > "$RESULTS_DIR/eth-act-standards-runtime-image.log" 2>&1 || {
+  echo "  Failed to build $RUNTIME_IMAGE — check $RESULTS_DIR/eth-act-standards-runtime-image.log"
+  exit 1
+}
+echo "Building eth-act standards runtime guests for $ZKVM..."
+docker run --rm --entrypoint bash \
+  -v "$PWD/tests/eth-act-standards:/eth-act-standards-tests:ro" \
+  -v "$PWD/$PLATFORM_DIR:/platform:ro" \
+  -v "$PWD/$STANDARDS_DIR:/zkevm-standards:ro" \
+  -v "$PWD/$VENDOR_DIR:/vendor:ro" \
+  -v "$PWD/$ELF_DIR:/elfs" \
+  -v "$PWD/$ZKVM_RUN:/zkvm-run:ro" \
+  "$RUNTIME_IMAGE" -c "/eth-act-standards-tests/build-runtime-guests.sh $ZKVM /elfs; status=\$?; chown -R $(id -u):$(id -g) /elfs; exit \$status" \
+  > "$RESULTS_DIR/eth-act-standards-runtime-build.log" 2>&1 || {
+  echo "  Failed to build eth-act standards runtime guests — check $RESULTS_DIR/eth-act-standards-runtime-build.log"
+  exit 1
+}
 for entry in $IMAGE_COMMIT_FILES; do
   docker run --rm --entrypoint cat "$IMAGE" "${entry%%:*}" > "$ELF_DIR/${entry#*:}"
 done
@@ -351,6 +382,9 @@ rm -f "$RESULTS_FILE" "$RESULTS_DIR/summary-eth-act-standards.json" \
 RUNNER_STATUS=0
 # TESTS: the runner runs only the tests it selects (see the header).
 if [ -n "${TESTS:-}" ]; then RUNNER_ARGS+=(--select "$TESTS"); fi
+# The runtime guests link with the zkVM's linker script unchanged. A zkVM that
+# does not load such an ELF reports a host error, which fails only that test.
+RUNNER_ARGS+=(--host-error-fails-test runtime,runtime-lld)
 # shellcheck disable=SC2086
 "$RUNNER" \
   "${RUNNER_ARGS[@]}" \
@@ -382,13 +416,8 @@ if [ "$ZKVM" = "reference" ]; then
 fi
 # Every ELF this run built and every static verdict must have a result.
 ELF_COUNT=$(find "$ELF_DIR" -name '*.elf' | wc -l)
-STATIC_RESULTS="$ELF_DIR/elf/static-results.json"
-STATIC_COUNT=0
-STATIC_TESTS='[]'
-if [ -f "$STATIC_RESULTS" ]; then
-  STATIC_COUNT=$(jq length "$STATIC_RESULTS")
-  STATIC_TESTS=$(jq -c '[.[].name]' "$STATIC_RESULTS")
-fi
+STATIC_RESULTS="$ELF_DIR/library/static-results.json"
+STATIC_COUNT=$(jq length "$STATIC_RESULTS")
 if [ "$(jq .total "$RESULTS_FILE")" -ne "$((ELF_COUNT + STATIC_COUNT))" ]; then
   echo "  Error: $(jq .total "$RESULTS_FILE") results for $ELF_COUNT ELFs and $STATIC_COUNT static verdicts; no history recorded"
   exit 1
@@ -399,6 +428,7 @@ fi
 # verdicts do not run, so the dashboard counts proving and verification over the
 # other tests.
 EXPECTED_FAILURES=$(find "$ELF_DIR" -name '*.outcome' -printf '%f\n' | sed 's/\.outcome$//' | sort | jq -R . | jq -sc .)
+STATIC_TESTS=$(jq -c '[.[].name]' "$STATIC_RESULTS")
 
 mkdir -p results/history
 HISTORY_FILE="results/history/${ZKVM}-eth-act-standards.json"

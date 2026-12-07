@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::process;
 
 use clap::Parser;
-use runner::zkvm_backends::{self, Mode, RunResult, Termination, Tools};
+use runner::zkvm_backends::{self, Mode, RunResult, Tools};
 use runner::results::{self, TestEntry};
 use runner::runner::{self as suite, Suite};
 
@@ -65,6 +65,13 @@ struct Cli {
     /// detail in the results file.
     #[arg(long)]
     groups: bool,
+
+    /// Groups in which a host error fails only its test, not the run
+    /// (comma-separated). The backends report an ELF that the zkVM does not
+    /// load as a host error. The eth-act standards runtime guests link with
+    /// the vendor's linker script, so such an ELF is a finding of that test.
+    #[arg(long, value_delimiter = ',')]
+    host_error_fails_test: Vec<String>,
 
     /// Number of parallel test jobs (default: auto-detect).
     #[arg(short = 'j', long = "jobs")]
@@ -193,7 +200,7 @@ fn report(
         eprintln!("error: no ELFs found in {}", cli.elf_dir.display());
         process::exit(2);
     }
-    let host_errors = runs.iter().filter(|(_, result)| result.termination == Termination::HostError).count();
+    let host_errors = suite::run_host_errors(runs, &cli.host_error_fails_test);
     let entries: Vec<TestEntry> = runs
         .iter()
         .map(|(path, result)| TestEntry::from_run(path, result))
